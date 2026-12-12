@@ -1,0 +1,90 @@
+/* Phone layout, matched to the reference mobile recording. Loaded after globals.css so these rules win. */
+.mobile-only,.mobile-menu-close,.story-row,.look-track,.scroll-dots,.scroll-line,.hint-touch{display:none}
+@media(hover:none){.hint-hover{display:none}.hint-touch{display:inline}}
+
+@media(max-width:700px){
+  .desktop-only{display:none}
+  .mobile-only{display:inline}
+
+  /* Header: logo left; search, account, bag, then menu on the right */
+  header.store-header{gap:12px}
+  .store-header>a{order:0}
+  .store-actions{order:1;gap:16px}
+  .mobile-menu-button{order:2}
+  .store-header nav.mobile-open{position:fixed;inset:0;z-index:40;padding:92px 28px 28px;gap:10px;border:0;font-size:26px;font-weight:600;letter-spacing:-.01em;animation:menu-in .3s ease both}
+  .store-header nav.mobile-open a{padding:4px 0}
+  .store-header nav.mobile-open .mobile-menu-close{display:block;position:absolute;top:16px;left:14px;width:44px;height:44px;font-size:30px;font-weight:300;line-height:1}
+  .header-dialog[data-panel=account]{top:auto;bottom:0;left:0;transform:none;width:100%;max-width:none;border-radius:14px 14px 0 0;animation:sheet-up .35s cubic-bezier(.2,.7,.2,1) both}
+  .header-dialog[data-panel=search]{top:0;left:0;transform:none;width:100%;max-width:none;height:100%;max-height:none}
+
+  /* Story circles */
+  .story-row{display:flex;gap:14px;overflow-x:auto;padding:14px 16px 8px;scrollbar-width:none;scroll-snap-type:x proximity}
+  .story-row::-webkit-scrollbar{display:none}
+  .story-row button{flex:none;display:grid;justify-items:center;gap:8px;scroll-snap-align:start}
+  .story-ring{display:block;width:64px;height:64px;margin:4px;border-radius:50%;overflow:hidden;background:#efefef;box-shadow:0 0 0 2px #fff,0 0 0 4px #d9466b}
+  .story-ring img{width:100%;height:100%;object-fit:cover;object-position:50% 0;transform:scale(1.7);transform-origin:50% 12%}
+  .story-row small{font-size:11px;color:#333}
+
+  /* Try the Look */
+  .runway{background:#f2f2f2}
+  .runway .stage{background:transparent}
+  .models{inset:104px 0 46px}
+  .model{width:64%;left:18%}
+  .runway:not(.detail) .controls,.runway .drag-instruction{display:none}
+  .look-track{display:block;position:absolute;left:50%;bottom:24px;width:150px;margin-left:-75px;height:2px;background:#d2d2d2;z-index:6}
+  .look-track i{position:absolute;top:0;left:0;width:34%;height:100%;background:#111;transform:translateX(calc(var(--look) * 38.8%));transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+  .rail{border-top:0;background:transparent;padding-bottom:20px}
+  .rail-title{padding:8px 20px 14px}
+  .rail-title h2{font-size:18px;font-weight:400}
+  .products{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 20px;padding:0 20px 4px;scrollbar-width:none}
+  .products::-webkit-scrollbar{display:none}
+  .products article{flex:0 0 80%;scroll-snap-align:start;background:#fff;border:0;border-radius:4px;padding:0 12px}
+  .bundle{padding:16px 20px 0;border:0;background:transparent}
+  .bundle>div{display:none}
+  .bundle .black{width:100%;margin:0}
+
+  /* Rails and bags: scroll position */
+  .scroll-dots{display:flex;gap:6px;align-items:center;width:fit-content;margin:18px auto 0;padding:7px 10px;border-radius:20px;background:#f1f1f1}
+  .scroll-dots i{width:4px;height:4px;border-radius:2px;background:#9a9a9a;transition:width .3s,background .3s}
+  .scroll-dots i.is-active{width:22px;background:#111}
+  .bags-collection .scroll-dots{background:#dde1e6}
+  .scroll-line{display:block;position:relative;width:115px;height:2px;margin-top:14px;background:#ccc}
+  .scroll-line i{position:absolute;top:0;left:0;width:22%;height:100%;background:#111;transform:translateX(calc(var(--progress) * 354%))}
+
+  /* Lumina: near full-screen on phones */
+  .lumina{height:86svh}
+}
+@keyframes menu-in{from{opacity:0}to{opacity:1}}
+@keyframes sheet-up{from{transform:translateY(100%)}to{transform:none}}
+
+/* Hanging rail: a real 3D turn, and a zoom between the piece and its detail view */
+.hanging-piece{perspective:700px}
+.garment-tabs{display:flex;gap:26px;margin:18px 0 6px}
+.garment-tabs button{padding:4px 2px 6px;font-size:13px;color:#999;border-bottom:1px solid transparent}
+.garment-tabs button[aria-pressed=true]{color:#111;border-color:#111}
+.garment-size-label{display:block;margin:20px 0 10px;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#888}
+::view-transition-group(garment-hero),::view-transition-group(garment-straight){animation-duration:.55s;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.35s}
+@media(max-width:700px){
+  .garment-close{top:14px;right:14px}
+  .garment-info{text-align:center}
+  .garment-info .garment-note{display:none}
+  .garment-tabs,.garment-info .sizes{justify-content:center}
+  .garment-info .sizes button{width:40px;height:40px;padding:0;border-radius:50%}
+}
+
+/* Rails: the bar and its end caps stay fixed; only the items scroll underneath (endless on phones). */
+.hanging-window,.bags-window{overflow:hidden}
+.steel-rail,.bags-steel{min-width:0}
+.rail-scroll{height:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}
+.rail-scroll::-webkit-scrollbar{display:none}
+@keyframes rail-sag{0%,100%{translate:0 0}50%{translate:0 22px}}
+@media(max-width:700px){
+  .rail-scroll .hanging-track,.rail-scroll .bags-track{min-width:0;width:max-content;max-width:none;justify-content:flex-start;padding-left:0;padding-right:0;margin:0}
+  .rail-scroll .hanging-piece{flex:0 0 100px}
+  .rail-scroll .hanging-piece.is-active{flex-basis:230px}
+  .bags-collection .rail-scroll .bag-hanger{flex:0 0 136px;transition:flex-basis .6s cubic-bezier(.2,.7,.2,1)}
+  .bags-collection .rail-scroll .bag-hanger.is-active{flex-basis:200px}
+  /* Curved rail: pieces hang lower near the middle of the screen, following the fixed curve. */
+  .home-rail:not(.straight-collection) .rail-scroll .hanging-piece{margin-top:0;animation:rail-sag linear both;animation-timeline:view(x)}
+}

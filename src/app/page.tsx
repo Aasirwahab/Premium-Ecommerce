@@ -6,9 +6,49 @@ import StoreHeader from "./store-header";
 import HomeRail from "./home-rail";
 import BagsRail from "./bags-rail";
 import ShoeOrbit from "./shoe-orbit";
+import LuminaSlider from "./lumina-slider";
+import BrandStory from "./brand-story";
+import SiteFooter from "./site-footer";
+import StoryRow from "./story-row";
 import { catalog, cdn, looks, money, type ProductId } from "./runway-data";
 
 type Line = { id: ProductId; size: string; quantity: number; discount: boolean };
+const lookCount = looks.length;
+const wrapLook = (value: number) => ((value % lookCount) + lookCount) % lookCount;
+const lookImage = (image: string | number) => cdn + image + ".webp?v=1792848434&width=900";
+// Carousel curves by distance from centre (0, 1, 2, 3 looks away), measured from the reference recording.
+const LOOK_X = [0, .29, .45, .58], LOOK_SCALE = [1, .86, .76, .7], LOOK_SOFT = [0, .22, .8, 1], LOOK_OPACITY = [1, 1, .9, 0];
+const curve = (table: number[], distance: number) => {
+  const i = Math.min(Math.floor(distance), table.length - 2), t = Math.min(distance - i, 1);
+  return table[i] + (table[i + 1] - table[i]) * t;
+};
+const SPREAD = 2.78; // converts stage-relative offsets into % of a model's own width (desktop)
+// Phones (from the mobile recording): the current look sits left of centre, upcoming looks trail off to the right,
+// and the previous look slides out to the left. Offsets are fractions of the stage width.
+const NARROW_MODEL_WIDTH = .64, NARROW_SHIFT = -.2, NARROW_X = [0, .33, .58, .8], NARROW_SCALE = [1, .8, .68, .6], NARROW_SOFT = [0, .25, .6, 1];
+const stepPixels = (modelWidth: number, narrow: boolean) => modelWidth * (narrow ? NARROW_X[1] / NARROW_MODEL_WIDTH : LOOK_X[1] * SPREAD);
+function placeNarrow(rel: number, ghost: boolean, detail: number) {
+  const distance = Math.min(Math.abs(rel), 3), ahead = rel >= 0;
+  const shift = NARROW_SHIFT * (1 - detail);
+  const stageX = shift + (ahead ? curve(NARROW_X, distance) : -distance * .45);
+  const scale = ahead ? curve(NARROW_SCALE, distance) : 1 - distance * .1;
+  const soft = ahead ? curve(NARROW_SOFT, distance) : Math.min(1, distance * 1.2);
+  const opacity = ghost ? 0 : (ahead ? curve(LOOK_OPACITY, distance) : Math.max(0, 1 - distance * 1.6)) * (1 - detail * Math.min(1, distance * 2));
+  return { transform: "translate3d(" + stageX / NARROW_MODEL_WIDTH * 100 + "%," + -(1 - scale) * 30 + "%,0) scale(" + scale + ")", opacity, zIndex: ghost ? 1 : 20 - Math.round(distance * 4), soft, sharp: 1 - soft * soft };
+}
+function placeModel(index: number, position: number, ghost: boolean, detail: number, narrow: boolean) {
+  const rel = wrapLook(index - position * (ghost ? .85 : 1) + (ghost ? .5 : 0) + lookCount / 2) - lookCount / 2;
+  if (narrow) return placeNarrow(rel, ghost, detail);
+  const distance = Math.min(Math.abs(rel), 3);
+  const scale = curve(LOOK_SCALE, distance) * (ghost ? .8 : 1);
+  const x = Math.sign(rel) * curve(LOOK_X, distance) * SPREAD * (ghost ? 1.04 : 1) * 100;
+  const lift = (1 - scale) * (ghost ? 45 : 35);
+  const opacity = ghost
+    ? .22 * Math.min(1, 3 - distance) * Math.min(1, Math.max(0, distance - .4)) * (1 - detail)
+    : curve(LOOK_OPACITY, distance) * (1 - detail * Math.min(1, distance * 2));
+  const soft = ghost ? 1 : curve(LOOK_SOFT, distance);
+  return { transform: "translate3d(" + x + "%," + -lift + "%,0) scale(" + scale + ")", opacity, zIndex: ghost ? 1 : 20 - Math.round(distance * 4), soft, sharp: 1 - soft * soft };
+}
 function ProductImage({id}: {id: ProductId}) {
   const product = catalog[id];
   return product.sprite
@@ -26,10 +66,82 @@ export default function Home() {
   const [open, setOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const [quickProduct, setQuickProduct] = useState<ProductId|null>(null);
-  const touch = useRef<number | null>(null);
-  const dragStart = useRef<number | null>(null);
   const dragged = useRef(false);
-  const [drag, setDrag] = useState(0);
+  const modelsBox = useRef<HTMLDivElement>(null);
+  // One continuous carousel position drives every model; React only tracks the nearest look.
+  const motion = useRef({ pos: 0, target: 0, dragTo: 0, detail: 0, detailTarget: 0, pending: false, dragging: false, startX: 0, startPos: 0, lastX: 0, lastT: 0, velocity: 0, unit: 1, frame: 0, time: 0 });
+  function paint() {
+    const box = modelsBox.current;
+    if (!box) return;
+    const m = motion.current, narrow = window.matchMedia("(max-width: 700px)").matches;
+    // Only touch a style when its value really changes, so unchanged layers are left alone.
+    const put = (el: HTMLElement | null, prop: "transform" | "opacity" | "zIndex" | "visibility", value: string) => { if (el && el.style[prop] !== value) el.style[prop] = value; };
+    const fixed = (n: number) => String(Math.round(n * 1000) / 1000);
+    box.querySelectorAll<HTMLElement>("[data-slot]").forEach(el => {
+      const p = placeModel(Number(el.dataset.slot), m.pos, el.dataset.ghost === "1", m.detail, narrow);
+      put(el, "transform", p.transform);
+      put(el, "opacity", fixed(p.opacity));
+      put(el, "zIndex", String(p.zIndex));
+      put(el, "visibility", p.opacity < .01 ? "hidden" : "visible");
+      put(el.querySelector<HTMLElement>(".soft"), "opacity", fixed(p.soft));
+      put(el.querySelector<HTMLElement>(".sharp"), "opacity", fixed(p.sharp));
+    });
+  }
+  function animate(time: number) {
+    const m = motion.current;
+    const dt = m.time ? Math.min(.05, (time - m.time) / 1000) : 1 / 60;
+    m.time = time;
+    const ease = 1 - Math.exp(-dt * 6.5);
+    // While dragging, trail the pointer by a few milliseconds to soak up mouse jitter.
+    if (m.dragging) m.pos += (m.dragTo - m.pos) * (1 - Math.exp(-dt * 30));
+    else { m.pos += (m.target - m.pos) * ease; if (Math.abs(m.target - m.pos) < .0005) m.pos = m.target; }
+    m.detail += (m.detailTarget - m.detail) * ease;
+    if (Math.abs(m.detailTarget - m.detail) < .002) m.detail = m.detailTarget;
+    paint();
+    if (m.dragging || m.pos !== m.target || m.detail !== m.detailTarget) m.frame = requestAnimationFrame(animate);
+    else { m.frame = 0; m.time = 0; }
+  }
+  function startMotion() {
+    const m = motion.current;
+    if (!m.dragging && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { m.pos = m.target; m.detail = m.detailTarget; paint(); return; }
+    if (!m.frame) m.frame = requestAnimationFrame(animate);
+  }
+  function releaseDrag(e: React.PointerEvent<HTMLDivElement>) {
+    const m = motion.current;
+    if (!m.pending) return;
+    m.pending = false;
+    cursor.current?.classList.remove("is-pressed");
+    if (!m.dragging) return;
+    m.dragging = false;
+    e.currentTarget.classList.remove("dragging");
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+    if (e.timeStamp - m.lastT > 90) m.velocity = 0; // held still before letting go: no fling
+    m.target = Math.round(m.dragTo + Math.max(-.9, Math.min(.9, m.velocity * .15))); // a flick carries at most one extra look
+    m.velocity = 0;
+    const next = wrapLook(m.target);
+    if (next !== look) { setLook(next); setExpanded(null); setNotice(""); }
+    startMotion();
+  }
+  // Arrows, keys, autoplay, pagination and clicks all set `look`; glide there the short way round.
+  useEffect(() => {
+    const m = motion.current;
+    if (m.dragging) return;
+    const shown = wrapLook(Math.round(m.target));
+    if (shown === look) return;
+    let step = look - shown;
+    if (step > lookCount / 2) step -= lookCount;
+    if (step < -lookCount / 2) step += lookCount;
+    m.target = Math.round(m.target) + step;
+    startMotion();
+  }, [look]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { motion.current.detailTarget = detail ? 1 : 0; startMotion(); }, [detail]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const box = modelsBox.current, m = motion.current;
+    if (!box) return;
+    const observer = new ResizeObserver(() => paint());
+    observer.observe(box);
+    return () => { observer.disconnect(); cancelAnimationFrame(m.frame); m.frame = 0; m.time = 0; };
+  }, []);
   const cursor = useRef<HTMLDivElement>(null);
   const [cursorMode, setCursorMode] = useState<"Drag" | "View" | null>(null);
   const silhouettes = useRef(new Map<string, ImageData>());
@@ -143,12 +255,17 @@ export default function Home() {
   return <>
     <StoreHeader count={count} onBag={()=>setOpen(true)} onProduct={id=>{const index=looks.findIndex(item=>item.products.includes(id));if(index>=0){selectLook(index,true);showProduct(id);document.querySelector("#runway")?.scrollIntoView({behavior:"smooth"})}else setQuickProduct(id)}}/>
     <main>
+      {pathname==="/"&&<StoryRow onOpen={index=>{selectLook(index,true);document.querySelector("#runway")?.scrollIntoView({behavior:"smooth"})}}/>}
       {pathname==="/"&&<HomeRail onAdd={(id,size)=>add([id],false,{[id]:size})}/>}
       <section id="runway" className={"runway " + (detail ? "detail" : "")} aria-label="Shop the look">
-        <div className={"stage " + (drag ? "dragging" : "")} style={{"--drag": drag + "px"} as React.CSSProperties}
+        <div className="stage"
           onPointerDown={e => {
-            if(e.pointerType !== "mouse" || e.button !== 0 || detail || (e.target as HTMLElement).closest(".controls,.close")) return;
-            dragStart.current=e.clientX; dragged.current=false;
+            dragged.current = false; // a new press always starts clean, even on the controls
+            if((e.pointerType === "mouse" && (e.button !== 0 || detail)) || (e.target as HTMLElement).closest(".controls,.close,.pins")) return;
+            const m = motion.current, model = modelsBox.current?.querySelector<HTMLElement>("button[data-slot]");
+            m.pending = true; m.startX = m.lastX = e.clientX; m.lastT = e.timeStamp; m.startPos = m.pos; m.velocity = 0;
+            m.unit = Math.max(1, stepPixels(model?.offsetWidth || 300, window.matchMedia("(max-width: 700px)").matches));
+            if (e.pointerType === "mouse") cursor.current?.classList.add("is-pressed");
           }}
           onPointerMove={e => {
             if(e.pointerType==="mouse" && !detail) {
@@ -156,45 +273,49 @@ export default function Home() {
               if(cursor.current)cursor.current.style.transform="translate3d("+(e.clientX-bounds.left)+"px,"+(e.clientY-bounds.top)+"px,0) translate(-50%,-50%)";
               const target=e.target as HTMLElement;
               const model=target.closest<HTMLElement>(".model.current");
-              setCursorMode(target.closest(".controls,.heading,.close") ? null : dragStart.current!==null ? "Drag" : model && bodyAt(model,e.clientX,e.clientY) ? "View" : "Drag");
+              setCursorMode(target.closest(".controls,.heading,.close") ? null : motion.current.pending ? "Drag" : model && bodyAt(model,e.clientX,e.clientY) ? "View" : "Drag");
             }
-            if(dragStart.current!==null) {
-              const dx=e.clientX-dragStart.current;
-              if(Math.abs(dx)>6) {
-                dragged.current=true;
-                // Keep receiving movement/release on either side, outside the stage too.
-                if(!e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.setPointerCapture(e.pointerId);
-              }
-              setDrag(dx*.65);
+            const m = motion.current;
+            if (!m.pending) return;
+            const dx = e.clientX - m.startX;
+            if (!m.dragging && Math.abs(dx) > 6) {
+              m.dragging = true; dragged.current = true; m.target = m.dragTo = m.pos;
+              // Keep receiving movement/release on either side, outside the stage too.
+              try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+              e.currentTarget.classList.add("dragging");
+              startMotion();
             }
+            if (!m.dragging) return;
+            const dt = Math.max(1, e.timeStamp - m.lastT) / 1000;
+            m.velocity = m.velocity * .6 + (-(e.clientX - m.lastX) / m.unit / dt) * .4;
+            m.lastX = e.clientX; m.lastT = e.timeStamp;
+            // No React state changes mid-drag: the product list updates once, on release.
+            m.dragTo = m.startPos - dx / m.unit;
           }}
-          onPointerUp={e => {
-            if(dragStart.current===null)return;
-            const dx=e.clientX-dragStart.current;
-            dragStart.current=null;setDrag(0);
-            if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);
-            if(Math.abs(dx)>45)selectLook(look+(dx<0?1:-1));
-          }}
-          onPointerCancel={() => {dragStart.current=null;setDrag(0);dragged.current=false;setCursorMode(null);}}
-          onLostPointerCapture={() => {dragStart.current=null;setDrag(0);}}
-          onPointerLeave={() => {if(dragStart.current===null)setCursorMode(null);}}
+          onPointerUp={releaseDrag}
+          onPointerCancel={e => { releaseDrag(e); setCursorMode(null); }}
+          // Touch pointers start captured by the touched model; when the stage takes capture, that model's
+          // "lost capture" bubbles up here. Only the stage's own loss ends the drag.
+          onLostPointerCapture={e => { if (e.target === e.currentTarget) releaseDrag(e); }}
+          onPointerLeave={() => {if(!motion.current.pending)setCursorMode(null);}}
           onDragStart={e=>e.preventDefault()}
-          onClickCapture={e=>{if(dragged.current){e.preventDefault();e.stopPropagation();dragged.current=false;}}}
-          onTouchStart={e => { touch.current = e.touches[0].clientX; }} onTouchEnd={e => {
-          if (touch.current === null) return;
-          const delta = e.changedTouches[0].clientX - touch.current;
-          if (Math.abs(delta) > 45) selectLook(look + (delta < 0 ? 1 : -1), detail);
-          touch.current = null;
-        }}>
+          onClickCapture={e=>{if(dragged.current){e.preventDefault();e.stopPropagation();dragged.current=false;}}}>
           <div className="heading">{detail ? <><small>LOOK {String(look + 1).padStart(2, "0")}</small><h1>{current.title}</h1></> : <><h1>Try the Look.</h1><p>Six looks, styled head to toe. Tap a pin to see the piece.</p></>}</div>
           {detail && <button className="close" aria-label="Close look" onClick={() => { setDetail(false); setExpanded(null); }}>×</button>}
-          <div className="models">{looks.map((item, i) => {
-            let offset = (i - look + 6) % 6; if (offset > 3) offset -= 6;
-            return <button className={"model " + (i === look ? "current" : "")} key={i} data-image={item.image}
-              style={{ "--offset": offset, zIndex: i === look ? 4 : 3 - Math.abs(offset) } as React.CSSProperties}
+          <div className="models" ref={modelsBox}>{looks.map((item, i) => {
+            // Initial placement only (constant across renders); the motion loop owns these styles afterwards.
+            const p = placeModel(i, 0, true, 0, false);
+            return <span className="model ghost" key={"ghost-" + i} data-slot={i} data-ghost="1" aria-hidden="true"
+              style={{ transform: p.transform, opacity: p.opacity, zIndex: p.zIndex }}>
+              <img className="soft" src={lookImage(item.image)} alt="" draggable={false} decoding="async" /></span>;
+          })}{looks.map((item, i) => {
+            const p = placeModel(i, 0, false, 0, false);
+            return <button className={"model " + (i === look ? "current" : "")} key={i} data-slot={i} data-image={item.image}
+              style={{ transform: p.transform, opacity: p.opacity, zIndex: p.zIndex }}
               onClick={e => {if(e.detail === 0 || bodyAt(e.currentTarget,e.clientX,e.clientY))selectLook(i, true);}} aria-label={"View look " + (i + 1) + ": " + item.title}
               tabIndex={detail && i !== look ? -1 : 0}>
-              <img src={cdn + item.image + ".webp?v=1792848434&width=900"} alt={item.title} draggable={false} />
+              <img className="sharp" src={lookImage(item.image)} alt={item.title} draggable={false} style={{ opacity: p.sharp }} />
+              <img className="soft" src={lookImage(item.image)} alt="" aria-hidden="true" draggable={false} decoding="async" style={{ opacity: p.soft }} />
               {!detail && <span className="view-cue">{i===look?"View":"Explore"}</span>}
             </button>;
           })}</div>
@@ -203,16 +324,16 @@ export default function Home() {
             className={expanded === id ? "selected" : ""} onClick={() => showProduct(id)}>
             {i + 1}<span>{catalog[id].name}</span>
           </button>)}</div><p className="hint">Tap a dot to shop the piece</p></> :
-            <div className="controls"><button aria-label="Previous look" onClick={() => selectLook(look - 1)}>←</button>
+            <><div className="look-track" aria-hidden="true"><i style={{ "--look": look } as React.CSSProperties} /></div><div className="controls"><button aria-label="Previous look" onClick={() => selectLook(look - 1)}>←</button>
               <div className={"segments " + (playing && !open ? "is-playing" : "")} role="group" aria-label="Choose a look">{looks.map((item, i) => <button key={i} className={look === i ? "selected" : i < look ? "is-past" : ""}
                 aria-current={look === i ? "true" : undefined} onClick={() => selectLook(i)}
                 aria-label={"Look " + (i + 1) + ": " + item.title}><i key={look + "-" + playing + "-" + open} aria-hidden="true"/><small>{String(i + 1).padStart(2, "0")}<span className="look-caption" aria-hidden={look!==i}>{item.title}</span></small></button>)}</div>
               <button aria-label={playing ? "Pause autoplay" : "Start autoplay"} aria-pressed={playing} onClick={() => setPlaying(!playing)}>{playing ? "Ⅱ" : "▷"}</button>
-              <button aria-label="Next look" onClick={() => selectLook(look + 1)}>→</button></div>}
+              <button aria-label="Next look" onClick={() => selectLook(look + 1)}>→</button></div></>}
           {!detail && <><div ref={cursor} className={"runway-cursor " + (cursorMode ? "is-visible" : "")} aria-hidden="true">{cursorMode || "Drag"}</div><p className="drag-instruction">Drag to explore · Click a look to view</p></>}
         </div>
         <aside className="rail" ref={rail} aria-label="In this look">
-          <div className="rail-title"><h2>In this look</h2><small>{current.products.length} PIECES</small></div>
+          <div className="rail-title"><h2><span className="desktop-only">In this look</span><span className="mobile-only">{current.title}</span></h2><small>{current.products.length} PIECES</small></div>
           <div className="products" key={look}>{current.products.map((id, i) => {
             const product = catalog[id];
             const added = bag.some(line => line.id === id && line.size === selection(id));
@@ -232,16 +353,19 @@ export default function Home() {
           })}</div>
           <div className="bundle"><div><p>Complete the look</p><small>Bundle all {current.products.length} and save 10%</small></div>
             <div><s>{money(total)}</s> {money(total * .9)}</div>
-            <button className="black" onClick={() => add(current.products, true)}>Add full look to bag ⟶</button></div>
+            <button className="black" onClick={() => add(current.products, true)}><span className="desktop-only">Add full look to bag ⟶</span><span className="mobile-only">Add full look — {money(total * .9)}</span></button></div>
         </aside>
       </section>
       {pathname==="/"&&<><HomeRail straight onAdd={(id,size)=>add([id],false,{[id]:size})}/><BagsRail onProduct={setQuickProduct}/></>}
       {pathname==="/"&&<ShoeOrbit onDetails={(id,size)=>{setSizes(v=>({...v,[id]:size}));setQuickProduct(id)}}/>}
-      <section className="shoes" id="shoes"><h2>Shoes</h2><div>{(["luka", "jordan", "orbit"] as ProductId[]).map(id => <button key={id}
+      {pathname==="/"&&<><BrandStory/><LuminaSlider/></>}
+      {/* The Shoes grid only appears on the Runway page; the home page ends with the Lumina slider. */}
+      {pathname!=="/"&&<section className="shoes" id="shoes"><h2>Shoes</h2><div>{(["luka", "jordan", "orbit"] as ProductId[]).map(id => <button key={id}
         onClick={() => { const index = id === "luka" ? 5 : id === "jordan" ? 0 : 1; selectLook(index, true); showProduct(looks[index].products[2]); rail.current?.scrollIntoView({ behavior: "smooth" }); }}>
         <img src={cdn + catalog[id].image + "&width=640"} alt={catalog[id].name} /><h3>{catalog[id].name}</h3><p>{money(catalog[id].price)}</p>
-      </button>)}</div></section>
+      </button>)}</div></section>}
     </main>
+    <SiteFooter/>
     {quickProduct&&<div className="overlay" onClick={()=>setQuickProduct(null)}><section className="drawer" role="dialog" aria-modal="true" aria-label={catalog[quickProduct].name} onClick={e=>e.stopPropagation()}><div className="drawer-head"><h2>{catalog[quickProduct].name}</h2><button autoFocus aria-label="Close product" onClick={()=>setQuickProduct(null)}>×</button></div><div className="quick-product-photo"><ProductImage id={quickProduct}/></div><p>{money(catalog[quickProduct].price)}</p><div className="sizes">{catalog[quickProduct].sizes.map(size=><button key={size} className={selection(quickProduct)===size?"selected":""} onClick={()=>setSizes(v=>({...v,[quickProduct]:size}))}>{size}</button>)}</div><button className="black" onClick={()=>{add([quickProduct]);setQuickProduct(null)}}>Add to bag</button></section></div>}
     <div className={"notice " + (notice ? "visible" : "")} role="status">{notice}{notice && <button onClick={() => setOpen(true)}>View bag ({count})</button>}</div>
     {open && <div className="overlay" onClick={() => setOpen(false)}><section className="drawer" role="dialog" aria-modal="true" aria-label="Shopping bag" onClick={e => e.stopPropagation()}>

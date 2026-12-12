@@ -15,9 +15,21 @@ const orbitStops=[
  {d:3,x:101,y:33,s:.24,r:22},
  {d:4,x:110,y:52,s:.18,r:30},
 ];
-function orbitPoint(delta:number){
- const lower=orbitStops.findLast(point=>point.d<=delta)||orbitStops[0];
- const upper=orbitStops.find(point=>point.d>delta)||orbitStops[orbitStops.length-1];
+// Phones (from the mobile recording): x is % of the section width, y is % of its height. The current shoe sits
+// under the title, earlier shoes step down an arc to the lower left, and the next one peeks in at the top right.
+const mobileStops=[
+ {d:-3,x:-14,y:84,s:.2,r:-28},
+ {d:-2,x:19,y:74.5,s:.3,r:-20},
+ {d:-1,x:30,y:52,s:.63,r:-12},
+ {d:0,x:54,y:36,s:1,r:0},
+ {d:1,x:89,y:25,s:.68,r:10},
+ {d:2,x:112,y:22,s:.4,r:16},
+ {d:3,x:125,y:25,s:.3,r:22},
+ {d:4,x:130,y:30,s:.2,r:30},
+];
+function orbitPoint(delta:number,stops=orbitStops){
+ const lower=stops.findLast(point=>point.d<=delta)||stops[0];
+ const upper=stops.find(point=>point.d>delta)||stops[stops.length-1];
  const t=upper.d===lower.d?0:(delta-lower.d)/(upper.d-lower.d);
  return {x:lower.x+(upper.x-lower.x)*t,y:lower.y+(upper.y-lower.y)*t,s:lower.s+(upper.s-lower.s)*t,r:lower.r+(upper.r-lower.r)*t};
 }
@@ -30,13 +42,14 @@ export default function ShoeOrbit({onDetails}:{onDetails:(id:ProductId,size:stri
   <div className="orbit-info" aria-live="polite"><p className="orbit-count">{String(index+1).padStart(2,"0")} / 07</p><h2 key={index}>{product.name}</h2><p className="orbit-price">{money(product.price)}</p><button className="orbit-details" onClick={()=>onDetails(id,size||"40")}>View details <span>⟶</span></button></div>
   <div className="orbit-stage" onWheel={e=>{if(Math.abs(e.deltaX)<8||Date.now()-wheelTime.current<300)return;wheelTime.current=Date.now();choose(position+(e.deltaX>0?1:-1));}}
    onPointerDown={e=>{if(e.button!==0)return;start.current={x:e.clientX,position};moved.current=false;}}
-   onPointerMove={e=>{if(!start.current)return;const dx=e.clientX-start.current.x;if(Math.abs(dx)>6){moved.current=true;D(true);if(!e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.setPointerCapture(e.pointerId);}P(start.current.position-dx/180);}}
+   onPointerMove={e=>{if(!start.current)return;const dx=e.clientX-start.current.x;if(Math.abs(dx)>6){moved.current=true;D(true);if(!e.currentTarget.hasPointerCapture(e.pointerId)){try{e.currentTarget.setPointerCapture(e.pointerId)}catch{/* pointer already gone */}}}P(start.current.position-dx/(window.matchMedia("(max-width: 700px)").matches?120:180));}}
    onPointerUp={e=>{if(!start.current)return;start.current=null;D(false);choose(position);if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);}}
    onPointerCancel={()=>{start.current=null;D(false);choose(position);}}
    onClickCapture={e=>{if(moved.current){e.preventDefault();e.stopPropagation();moved.current=false;}}}
    onDragStart={e=>e.preventDefault()}>
    <svg className="orbit-guide" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><path d="M390 1040 C405 870 430 700 490 570 C535 465 555 382 600 340 C646 262 685 208 730 220 C790 216 835 220 870 240 C940 272 990 306 1040 365"/><path className="orbit-guide-inner" d="M500 1080 C535 800 595 546 730 465 C840 370 945 398 1040 548"/></svg>
-   {shoes.map((shoe,i)=>{const delta=wrap(i-position+3.5)-3.5;const selected=i===index;const point=orbitPoint(delta);return <button key={i} className={"orbit-shoe "+(selected?"is-selected":"")} aria-label={"Select shoe "+(i+1)+": "+catalog[shoe].name} aria-pressed={selected} onClick={()=>choose(position+delta)} style={{left:point.x+"%",top:point.y+"%",transform:"translate(-50%,-50%) scale("+point.s+") rotate("+point.r+"deg)",zIndex:10-Math.round(Math.abs(delta)*2),opacity:Math.abs(delta)>3.3?0:1}}>
+   <svg className="orbit-guide orbit-guide-phone" viewBox="0 0 1000 1730" preserveAspectRatio="none" aria-hidden="true"><path d="M180 1660 C190 1300 330 1020 520 760 C660 580 820 470 1020 420"/><path className="orbit-guide-inner" d="M430 1740 C470 1360 680 1060 1020 900"/></svg>
+   {shoes.map((shoe,i)=>{const delta=wrap(i-position+3.5)-3.5;const selected=i===index;const point=orbitPoint(delta),phone=orbitPoint(delta,mobileStops);return <button key={i} className={"orbit-shoe "+(selected?"is-selected":"")} aria-label={"Select shoe "+(i+1)+": "+catalog[shoe].name} aria-pressed={selected} onClick={()=>choose(position+delta)} style={{"--x":point.x+"%","--y":point.y+"%","--tf":"translate(-50%,-50%) scale("+point.s+") rotate("+point.r+"deg)","--mx":phone.x+"%","--my":phone.y+"%","--mtf":"translate(-50%,-50%) scale("+phone.s+") rotate("+phone.r+"deg)",zIndex:10-Math.round(Math.abs(delta)*2),opacity:Math.abs(delta)>3.3?0:1} as React.CSSProperties}>
     <img src={catalog[shoe].image} alt={catalog[shoe].name} draggable={false}/></button>})}
   </div>
   <div className="orbit-size-picker" role="group" aria-label={"Shoe size for "+product.name}>{product.sizes.map(s=><button key={s} className={s===size?"selected":""} aria-pressed={s===size} onClick={()=>S(v=>({...v,[id]:s}))}>{s}</button>)}</div>
