@@ -11,6 +11,8 @@
   .store-header>a{order:0}
   .store-actions{order:1;gap:16px}
   .mobile-menu-button{order:2}
+  /* The menu lives inside the header, so the header must sit above page content (e.g. the runway models) while it is open. */
+  header.store-header:has(nav.mobile-open){z-index:60}
   .store-header nav.mobile-open{position:fixed;inset:0;z-index:40;padding:92px 28px 28px;gap:10px;border:0;font-size:26px;font-weight:600;letter-spacing:-.01em;animation:menu-in .3s ease both}
   .store-header nav.mobile-open a{padding:4px 0}
   .store-header nav.mobile-open .mobile-menu-close{display:block;position:absolute;top:16px;left:14px;width:44px;height:44px;font-size:30px;font-weight:300;line-height:1}

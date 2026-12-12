@@ -1,18 +1,18 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
-import StoreHeader from "./store-header";
+import { usePathname, useRouter } from "next/navigation";
 import HomeRail from "./home-rail";
 import BagsRail from "./bags-rail";
 import ShoeOrbit from "./shoe-orbit";
 import LuminaSlider from "./lumina-slider";
 import BrandStory from "./brand-story";
-import SiteFooter from "./site-footer";
+import ProductImage from "./product-image";
+import { bag, useBag, useBagUi } from "./bag-store";
+import { productByTitle } from "./store-data";
 import StoryRow from "./story-row";
 import { catalog, cdn, looks, money, type ProductId } from "./runway-data";
 
-type Line = { id: ProductId; size: string; quantity: number; discount: boolean };
 const lookCount = looks.length;
 const wrapLook = (value: number) => ((value % lookCount) + lookCount) % lookCount;
 const lookImage = (image: string | number) => cdn + image + ".webp?v=1792848434&width=900";
@@ -49,22 +49,16 @@ function placeModel(index: number, position: number, ghost: boolean, detail: num
   const soft = ghost ? 1 : curve(LOOK_SOFT, distance);
   return { transform: "translate3d(" + x + "%," + -lift + "%,0) scale(" + scale + ")", opacity, zIndex: ghost ? 1 : 20 - Math.round(distance * 4), soft, sharp: 1 - soft * soft };
 }
-function ProductImage({id}: {id: ProductId}) {
-  const product = catalog[id];
-  return product.sprite
-    ? <div className="product-photo-frame"><div role="img" aria-label={product.name} className="product-photo" style={{backgroundImage: 'url("' + product.image + '")',backgroundSize:product.image.includes("bag-views")?"400% 200%":undefined,backgroundPosition: (product.sprite.column*(product.image.includes("bag-views")?100/3:50))+"% "+(product.sprite.row*(product.image.includes("bag-views")?100:20))+"%"}} /></div>
-    : <img src={product.image.startsWith("/")?product.image:cdn + product.image + "&width=200"} alt={product.name} />;
-}
 export default function Home() {
   const pathname = usePathname();
+  const router = useRouter();
+  const lines = useBag();
+  const { open } = useBagUi();
   const [look, setLook] = useState(0);
   const [detail, setDetail] = useState(false);
   const [expanded, setExpanded] = useState<ProductId | null>(null);
   const [sizes, setSizes] = useState<Partial<Record<ProductId, string>>>({});
   const [playing, setPlaying] = useState(false);
-  const [bag, setBag] = useState<Line[]>([]);
-  const [open, setOpen] = useState(false);
-  const [notice, setNotice] = useState("");
   const [quickProduct, setQuickProduct] = useState<ProductId|null>(null);
   const dragged = useRef(false);
   const modelsBox = useRef<HTMLDivElement>(null);
@@ -119,7 +113,7 @@ export default function Home() {
     m.target = Math.round(m.dragTo + Math.max(-.9, Math.min(.9, m.velocity * .15))); // a flick carries at most one extra look
     m.velocity = 0;
     const next = wrapLook(m.target);
-    if (next !== look) { setLook(next); setExpanded(null); setNotice(""); }
+    if (next !== look) { setLook(next); setExpanded(null); }
     startMotion();
   }
   // Arrows, keys, autoplay, pagination and clicks all set `look`; glide there the short way round.
@@ -180,7 +174,6 @@ export default function Home() {
     return Math.abs(nx - .5) < halfWidth && ny > .015 && ny < .99;
   }
   const rail = useRef<HTMLElement>(null);
-  const closeButton = useRef<HTMLButtonElement>(null);
   const current = looks[look];
   const total = current.products.reduce((sum, id) => sum + catalog[id].price, 0);
   const selection = (id: ProductId) => sizes[id] || catalog[id].sizes[0];
@@ -189,7 +182,6 @@ export default function Home() {
     setLook((index + looks.length) % looks.length);
     setExpanded(null);
     setDetail(inspect);
-    setNotice("");
   }
   function showProduct(id: ProductId) {
     setExpanded(id);
@@ -198,7 +190,8 @@ export default function Home() {
     }
   }
   useEffect(() => {
-    if (!playing || detail || open || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Autoplay only starts when the shopper presses Play, so it runs even with "reduce motion" on.
+    if (!playing || detail || open) return;
     const timer = setInterval(() => { setLook(v => (v + 1) % looks.length); setExpanded(null); }, 5000);
     return () => clearInterval(timer);
   }, [playing, detail, open, look]);
@@ -214,46 +207,12 @@ export default function Home() {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [open]);
-  useEffect(() => {
-    if (!open) return;
-    const previous = document.activeElement as HTMLElement;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    closeButton.current?.focus();
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-      if (e.key === "Tab") {
-        const items = Array.from(document.querySelectorAll<HTMLButtonElement>(".drawer button"));
-        const first = items[0], last = items[items.length - 1];
-        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
-        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
-      }
-    };
-    window.addEventListener("keydown", key);
-    return () => { document.body.style.overflow = overflow; previous?.focus(); window.removeEventListener("keydown", key); };
-  }, [open]);
   function add(ids: ProductId[], discount = false, overrides: Partial<Record<ProductId,string>> = {}) {
-    setBag(previous => {
-      const next = previous.map(line => ({ ...line }));
-      ids.forEach(id => {
-        const size = overrides[id] || selection(id);
-        const existing = next.find(line => line.id === id && line.size === size && line.discount === discount);
-        if (existing) existing.quantity++;
-        else next.push({ id, size, quantity: 1, discount });
-      });
-      return next;
-    });
+    bag.add(ids.map(id => ({ id, size: overrides[id] || selection(id) })), { discount });
     setExpanded(null);
-    setNotice(discount ? "Full look added to bag" : catalog[ids[0]].name + " added to bag");
   }
-  function quantity(index: number, delta: number) {
-    setBag(previous => previous.map((line, i) => i === index ? { ...line, quantity: line.quantity + delta } : line).filter(line => line.quantity > 0));
-  }
-  const count = bag.reduce((sum, line) => sum + line.quantity, 0);
-  const linePrice = (line: Line) => catalog[line.id].price * line.quantity * (line.discount ? 0.9 : 1);
 
   return <>
-    <StoreHeader count={count} onBag={()=>setOpen(true)} onProduct={id=>{const index=looks.findIndex(item=>item.products.includes(id));if(index>=0){selectLook(index,true);showProduct(id);document.querySelector("#runway")?.scrollIntoView({behavior:"smooth"})}else setQuickProduct(id)}}/>
     <main>
       {pathname==="/"&&<StoryRow onOpen={index=>{selectLook(index,true);document.querySelector("#runway")?.scrollIntoView({behavior:"smooth"})}}/>}
       {pathname==="/"&&<HomeRail onAdd={(id,size)=>add([id],false,{[id]:size})}/>}
@@ -336,7 +295,7 @@ export default function Home() {
           <div className="rail-title"><h2><span className="desktop-only">In this look</span><span className="mobile-only">{current.title}</span></h2><small>{current.products.length} PIECES</small></div>
           <div className="products" key={look}>{current.products.map((id, i) => {
             const product = catalog[id];
-            const added = bag.some(line => line.id === id && line.size === selection(id));
+            const added = lines.some(line => line.id === id && line.size === selection(id));
             return <article key={id} className={expanded === id ? "expanded" : ""}>
               <div className="product"><div className="product-image"><ProductImage id={id}/><span>{i + 1}</span></div>
                 <div><small>NIKE</small><h3>{product.name}</h3><p>{money(product.price)}</p></div>
@@ -357,7 +316,7 @@ export default function Home() {
         </aside>
       </section>
       {pathname==="/"&&<><HomeRail straight onAdd={(id,size)=>add([id],false,{[id]:size})}/><BagsRail onProduct={setQuickProduct}/></>}
-      {pathname==="/"&&<ShoeOrbit onDetails={(id,size)=>{setSizes(v=>({...v,[id]:size}));setQuickProduct(id)}}/>}
+      {pathname==="/"&&<ShoeOrbit onDetails={id=>{const page=productByTitle(catalog[id].name);if(page)router.push("/products/"+page.handle);else setQuickProduct(id)}}/>}
       {pathname==="/"&&<><BrandStory/><LuminaSlider/></>}
       {/* The Shoes grid only appears on the Runway page; the home page ends with the Lumina slider. */}
       {pathname!=="/"&&<section className="shoes" id="shoes"><h2>Shoes</h2><div>{(["luka", "jordan", "orbit"] as ProductId[]).map(id => <button key={id}
@@ -365,20 +324,6 @@ export default function Home() {
         <img src={cdn + catalog[id].image + "&width=640"} alt={catalog[id].name} /><h3>{catalog[id].name}</h3><p>{money(catalog[id].price)}</p>
       </button>)}</div></section>}
     </main>
-    <SiteFooter/>
     {quickProduct&&<div className="overlay" onClick={()=>setQuickProduct(null)}><section className="drawer" role="dialog" aria-modal="true" aria-label={catalog[quickProduct].name} onClick={e=>e.stopPropagation()}><div className="drawer-head"><h2>{catalog[quickProduct].name}</h2><button autoFocus aria-label="Close product" onClick={()=>setQuickProduct(null)}>×</button></div><div className="quick-product-photo"><ProductImage id={quickProduct}/></div><p>{money(catalog[quickProduct].price)}</p><div className="sizes">{catalog[quickProduct].sizes.map(size=><button key={size} className={selection(quickProduct)===size?"selected":""} onClick={()=>setSizes(v=>({...v,[quickProduct]:size}))}>{size}</button>)}</div><button className="black" onClick={()=>{add([quickProduct]);setQuickProduct(null)}}>Add to bag</button></section></div>}
-    <div className={"notice " + (notice ? "visible" : "")} role="status">{notice}{notice && <button onClick={() => setOpen(true)}>View bag ({count})</button>}</div>
-    {open && <div className="overlay" onClick={() => setOpen(false)}><section className="drawer" role="dialog" aria-modal="true" aria-label="Shopping bag" onClick={e => e.stopPropagation()}>
-      <div className="drawer-head"><h2>Your bag</h2><button ref={closeButton} aria-label="Close bag" onClick={() => setOpen(false)}>×</button></div>
-      {!bag.length && <p>Your bag is empty. Explore a look to get started.</p>}
-      {bag.map((line, i) => <article className="bag-line" key={line.id + line.size + line.discount}>
-        <div className="bag-product-image"><ProductImage id={line.id}/></div><div><h3>{catalog[line.id].name}</h3><p>Size {line.size}</p>
-          {line.discount && <small>Bundle discount 10%</small>}
-          <div className="quantity"><button aria-label={"Decrease " + catalog[line.id].name} onClick={() => quantity(i, -1)}>−</button><span>{line.quantity}</span><button aria-label={"Increase " + catalog[line.id].name} onClick={() => quantity(i, 1)}>+</button></div>
-          <button onClick={() => setBag(v => v.filter((_, j) => i !== j))}>Remove</button></div><span>{money(linePrice(line))}</span>
-      </article>)}
-      <div className="subtotal">Subtotal <b>{money(bag.reduce((sum, line) => sum + linePrice(line), 0))}</b></div>
-      <button className="black" onClick={() => setOpen(false)}>Continue exploring</button>
-    </section></div>}
   </>;
 }

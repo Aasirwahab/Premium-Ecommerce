@@ -1,6 +1,9 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
+import Link from "next/link";
 import {useRef,useState} from "react";
+import {bag} from "./bag-store";
+import {productByTitle} from "./store-data";
 import {catalog,money,type ProductId} from "./runway-data";
 const shoes:ProductId[]=Array.from({length:7},(_,index)=>"orbit-shoe-"+index);
 const wrap=(value:number)=>(value%shoes.length+shoes.length)%shoes.length;
@@ -34,7 +37,9 @@ function orbitPoint(delta:number,stops=orbitStops){
  return {x:lower.x+(upper.x-lower.x)*t,y:lower.y+(upper.y-lower.y)*t,s:lower.s+(upper.s-lower.s)*t,r:lower.r+(upper.r-lower.r)*t};
 }
 export default function ShoeOrbit({onDetails}:{onDetails:(id:ProductId,size:string)=>void}){
- const [position,P]=useState(1),[dragging,D]=useState(false),[sizes,S]=useState<Record<string,string>>({});
+ const [position,P]=useState(1),[dragging,D]=useState(false),[sizes,S]=useState<Record<string,string>>({}),[added,setAdded]=useState<{id:ProductId;size:string}|null>(null);
+ // As on the reference: tapping a size adds that pair straight to the bag and confirms it under the sizes.
+ function addSize(shoe:ProductId,size:string){S(v=>({...v,[shoe]:size}));bag.add([{id:productByTitle(catalog[shoe].name)?.catalogId??shoe,size}],{quiet:true});setAdded({id:shoe,size});}
  const start=useRef<{x:number;position:number}|null>(null),moved=useRef(false),wheelTime=useRef(0);
  const index=wrap(Math.round(position)),id=shoes[index],product=catalog[id],size=sizes[id];
  function choose(value:number){P(Math.round(value));}
@@ -52,7 +57,8 @@ export default function ShoeOrbit({onDetails}:{onDetails:(id:ProductId,size:stri
    {shoes.map((shoe,i)=>{const delta=wrap(i-position+3.5)-3.5;const selected=i===index;const point=orbitPoint(delta),phone=orbitPoint(delta,mobileStops);return <button key={i} className={"orbit-shoe "+(selected?"is-selected":"")} aria-label={"Select shoe "+(i+1)+": "+catalog[shoe].name} aria-pressed={selected} onClick={()=>choose(position+delta)} style={{"--x":point.x+"%","--y":point.y+"%","--tf":"translate(-50%,-50%) scale("+point.s+") rotate("+point.r+"deg)","--mx":phone.x+"%","--my":phone.y+"%","--mtf":"translate(-50%,-50%) scale("+phone.s+") rotate("+phone.r+"deg)",zIndex:10-Math.round(Math.abs(delta)*2),opacity:Math.abs(delta)>3.3?0:1} as React.CSSProperties}>
     <img src={catalog[shoe].image} alt={catalog[shoe].name} draggable={false}/></button>})}
   </div>
-  <div className="orbit-size-picker" role="group" aria-label={"Shoe size for "+product.name}>{product.sizes.map(s=><button key={s} className={s===size?"selected":""} aria-pressed={s===size} onClick={()=>S(v=>({...v,[id]:s}))}>{s}</button>)}</div>
+  <div className="orbit-size-picker" role="group" aria-label={"Shoe size for "+product.name}>{product.sizes.map(s=><button key={s} className={s===size?"selected":""} aria-pressed={s===size} onClick={()=>addSize(id,s)}>{s}</button>)}</div>
+  {added?.id===id&&<p className="orbit-added" role="status"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="9" fill="#e5532d"/><path d="m5 9.2 2.6 2.5L13 6.4" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg><span>{product.name}, {added.size} added to bag</span><Link href="/cart">View bag</Link></p>}
   <div className="orbit-wheel-control"><span className="wheel-marker" aria-hidden="true"/><div className="orbit-wheel-track" style={{"--wheel-position":position*36+"px"} as React.CSSProperties}>
    <input type="range" min="0" max="6" step="0.01" value={wrap(position)} aria-label="Drag the wheel" aria-valuetext={(index+1)+" of 7: "+product.name}
     onChange={e=>{D(true);P(Number(e.target.value))}} onPointerUp={()=>{D(false);choose(position)}} onPointerCancel={()=>{D(false);choose(position)}} onKeyDown={e=>{if(e.key==="ArrowRight"||e.key==="ArrowUp"){e.preventDefault();choose(position+1)}if(e.key==="ArrowLeft"||e.key==="ArrowDown"){e.preventDefault();choose(position-1)}if(e.key==="Home"){e.preventDefault();choose(0)}if(e.key==="End"){e.preventDefault();choose(6)}}}/>
