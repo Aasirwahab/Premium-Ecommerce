@@ -344,3 +344,7 @@ a.black,.black{display:inline-flex;align-items:center;justify-content:center;tex
   .contact-pair,.checkout-pair{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){.wire-row li{animation:none}}
+
+/* Swing pivots: pieces rotate from their hook, tags from their string (see use-swing.ts). */
+.hanging-piece,.bag-hanger,.wire-row li>button{transform-origin:50% 0}
+.hanging-piece .price-tag,.bag-hanger .price-tag{transform-origin:50% 3px}

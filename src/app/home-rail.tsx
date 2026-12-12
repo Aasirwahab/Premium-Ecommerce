@@ -5,6 +5,7 @@ import {flushSync} from "react-dom";
 import {catalog,cdn,money,type ProductId} from "./runway-data";
 import ScrollDots from "./scroll-dots";
 import {useInfiniteRail,usePhone} from "./infinite-rail";
+import {useSwing} from "./use-swing";
 export const railItems=[
  {id:"blazer",side:"2610071515248388.webp?height=640&v=1792065611",front:"2610071514560224.webp?height=640"},
  {id:"hoodie",side:"2610071514447647.webp?height=640&v=1792065701",front:"2610071514403809.webp?height=640&v=1792065704"},
@@ -33,6 +34,8 @@ export default function HomeRail({onAdd,straight=false,shopHref="/collections/al
  }
  // Scrolling away from a turned piece turns it back, as in the reference.
  const rail=useInfiniteRail(windowRef,count,loop,()=>{if(focus===null)A(null)});
+ // Garments swing from their hangers when the rail moves or you brush past them.
+ useSwing(windowRef,{item:".hanging-piece",tag:".price-tag"});
  function open(i:number){clearTimeout(releaseTimer.current);morph(()=>{A(i);F(i);S("S");V("front")},()=>{if(!dialog.current?.open)dialog.current?.showModal()})}
  function close(){morph(()=>F(null),()=>dialog.current?.close())}
  // After closing, a touched piece stays facing you briefly, then turns back to the rail.
