@@ -14,6 +14,8 @@ const legacyCatalog = {
 };
 export type Product = {name:string;price:number;image:string;sizes:string[];kind:string;crop?: "top" | "trousers" | "shoes";sprite?:{column:number;row:number}};
 export const catalog: Record<string, Product> = {...legacyCatalog};
+[1,3,2,5,4,7,6].forEach((asset,index)=>{catalog["orbit-shoe-"+index]={name:["Air Jordan 12 Retro","Luka 5","Tatum 5 Orbit","Air Jordan 12 Retro","Luka 5","Tatum 5 Orbit","Luka 5"][index],price:149,image:"/products/orbit-reference-"+asset+".png",sizes:footwear,kind:"Shoe size"}});
+["greenBag","orangeBag","brownBag","oliveBag"].forEach((id,index)=>{catalog[id]={name:["Emerald leather bucket bag","Orange leather shoulder bag","Brown leather shoulder bag","Olive leather shoulder bag"][index],price:199,image:"/products/bag-views.png",sizes:["One size"],kind:"Size",sprite:{column:index,row:1}}});
 export type ProductId = string;
 const outfits = [
   ["Charcoal crewneck sweater", "Indigo relaxed-fit jeans", "Grey running sneakers"],

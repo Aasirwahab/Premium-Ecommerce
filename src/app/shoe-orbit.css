@@ -1,0 +1,44 @@
+.shoe-orbit{position:relative;isolation:isolate;overflow:hidden;background:#fff;width:100%;height:43.7vw;min-height:0}
+.orbit-info{position:absolute;top:10%;left:4.2%;width:25%;z-index:15;pointer-events:none}
+.orbit-info button{pointer-events:auto}
+.orbit-count{font-size:clamp(9px,.65vw,12px);letter-spacing:1.5px;color:#666;margin:0 0 1.1vw}
+.orbit-info h2{font-family:Arial,Helvetica,sans-serif;font-size:3.85vw;font-weight:700;text-transform:uppercase;line-height:1.02;letter-spacing:-.12vw;width:27vw;transform:scaleX(.86);transform-origin:top left}
+.orbit-price{font-size:1.22vw;font-weight:700;margin:1vw 0 1.25vw}
+.orbit-details{font-size:.78vw;font-weight:600;display:inline-flex;align-items:center;gap:12px;border-bottom:1px solid #111;padding-bottom:6px}
+.orbit-stage{position:absolute;inset:0;overflow:hidden;cursor:grab;touch-action:pan-y}
+.orbit-dragging .orbit-stage{cursor:grabbing}
+.orbit-guide{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#ddd;stroke-width:1;pointer-events:none}
+.orbit-guide-inner{stroke:#e8e8e8;stroke-dasharray:2 3}
+.orbit-shoe{position:absolute;width:29vw;height:18vw;user-select:none;transition:left .65s cubic-bezier(.22,.7,.2,1),top .65s cubic-bezier(.22,.7,.2,1),transform .65s cubic-bezier(.22,.7,.2,1),opacity .4s;mix-blend-mode:multiply}
+.orbit-shoe img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 72%;pointer-events:none}
+.orbit-dragging .orbit-shoe{transition:none}
+.orbit-size-picker{position:absolute;right:4.2%;bottom:17.5%;width:23.7%;display:grid;grid-template-columns:repeat(4,1fr);gap:.5vw;z-index:12}
+.orbit-size-picker button{height:3.16vw;border:1px solid #d5d5d5;border-radius:3px;background:#fff;font-size:.95vw;font-weight:600}
+.orbit-size-picker button:hover{border-color:#111}
+.orbit-size-picker button.selected{background:#111;color:#fff;border-color:#111}
+.orbit-wheel-control{position:absolute;left:50%;bottom:12.5%;transform:translateX(-50%);width:21%;z-index:15}
+.orbit-wheel-track{position:relative;height:1.75vw;border:.3vw solid #dedede;border-radius:30px;box-shadow:0 0 0 1px #ccc,inset 0 2px 4px #0008;background:repeating-linear-gradient(90deg,transparent 0 17px,#3339 18px 20px,transparent 21px 23px),linear-gradient(#292929,#a4a4a4 25%,#f2f2f2 48%,#b5b5b5 65%,#333);background-position:var(--wheel-position) 0,0 0}
+.orbit-wheel-track input{position:absolute;inset:-8px 0;width:100%;height:calc(100% + 16px);opacity:0;cursor:ew-resize;touch-action:none}
+.orbit-wheel-track:has(input:focus-visible){outline:2px solid #2779de;outline-offset:5px}
+.wheel-marker{position:absolute;top:-10px;left:50%;width:4px;height:4px;border-radius:50%;background:#f45b35}
+.wheel-caption{display:flex;align-items:center;justify-content:space-between;margin-top:.6vw;color:#777}
+.wheel-caption span{text-transform:uppercase;font-size:.55vw;letter-spacing:2px}
+.wheel-caption button{font-size:.5vw;letter-spacing:1px;min-width:20px;min-height:18px}
+@media(max-width:700px){
+ .shoe-orbit{height:720px}
+ .orbit-info{top:30px;left:22px;width:240px}
+ .orbit-count{font-size:10px;margin-bottom:12px}
+ .orbit-info h2{font-size:39px;letter-spacing:-1.5px;width:290px}
+ .orbit-price{font-size:18px;margin:12px 0}
+ .orbit-details{font-size:12px}
+ .orbit-stage{inset:185px -95px 130px}
+ .orbit-shoe{width:270px;height:170px}
+ .orbit-size-picker{left:22px;right:22px;bottom:32px;width:auto;grid-template-columns:repeat(7,1fr);gap:6px}
+ .orbit-size-picker button{height:40px;font-size:12px}
+ .orbit-wheel-control{width:270px;bottom:110px}
+ .orbit-wheel-track{height:25px;border-width:4px}
+ .wheel-caption{margin-top:10px}
+ .wheel-caption span{font-size:9px}
+ .wheel-caption button{font-size:8px}
+}
+@media(prefers-reduced-motion:reduce){.orbit-shoe{transition:none}}

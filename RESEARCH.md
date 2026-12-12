@@ -1,5 +1,11 @@
 # Runway reference research
 
+## Shoe orbit
+
+Visual refinement: downloaded seven original numbered shoe assets into public/products/orbit-reference-1.png through orbit-reference-7.png. Sequence now follows assets 1/3/2/5/4/7/6 rather than repeating three images, including the screenshot's black suede sneaker at position six and black/white Jordan at position four. Updated coordinates from screenshot landmarks, added interpolated arc positions, SVG guide curves, narrowed title typography, tightened original image framing, and reference-sized wheel/size grid. Sizes begin unselected. Original homepage markup remains behind connection verification, so exact asset-to-product naming follows previously observed reference labels.
+
+Added the screenshot's shoe carousel after the bags rail, with seven selectable positions repeating the three verified catalog products. The mechanical wheel supports continuous range dragging and snapping, previous/next, arrow keys and Home/End. The shoe stage supports pointer dragging and horizontal trackpad movement. Size choices 40–46 are saved per product and passed into the existing quick view and local bag. Native Chrome accessibility verified that setting the wheel to position six updates the counter to 06/07 and title to Tatum 5 Orbit. Desktop/mobile CSS is provided; precise visual matching and the remaining screenshot-specific shoe colorways still need reference assets. Full reference browser automation was unavailable during this change.
+
 ## Homepage and header
 
 Inspected the live homepage on December 12, 2026. Added its 15-piece hanging rail above the runway on /, with side-to-forward hover transitions, price tags, curved steel rail, selected product caption, and full-screen garment quick view with size selection and shared-bag add. The standalone /pages/runway route retains the runway without the homepage hero. Reference rail images are served by the reference CDN; the available blazer face currently shows its back print. Front/back switching is not implemented for garments without verified back images.

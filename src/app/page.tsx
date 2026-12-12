@@ -4,14 +4,16 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import StoreHeader from "./store-header";
 import HomeRail from "./home-rail";
+import BagsRail from "./bags-rail";
+import ShoeOrbit from "./shoe-orbit";
 import { catalog, cdn, looks, money, type ProductId } from "./runway-data";
 
 type Line = { id: ProductId; size: string; quantity: number; discount: boolean };
 function ProductImage({id}: {id: ProductId}) {
   const product = catalog[id];
   return product.sprite
-    ? <div className="product-photo-frame"><div role="img" aria-label={product.name} className="product-photo" style={{backgroundImage: 'url("' + product.image + '")',backgroundPosition: (product.sprite.column*50)+"% "+(product.sprite.row*20)+"%"}} /></div>
-    : <img src={cdn + product.image + "&width=200"} alt={product.name} />;
+    ? <div className="product-photo-frame"><div role="img" aria-label={product.name} className="product-photo" style={{backgroundImage: 'url("' + product.image + '")',backgroundSize:product.image.includes("bag-views")?"400% 200%":undefined,backgroundPosition: (product.sprite.column*(product.image.includes("bag-views")?100/3:50))+"% "+(product.sprite.row*(product.image.includes("bag-views")?100:20))+"%"}} /></div>
+    : <img src={product.image.startsWith("/")?product.image:cdn + product.image + "&width=200"} alt={product.name} />;
 }
 export default function Home() {
   const pathname = usePathname();
@@ -233,6 +235,8 @@ export default function Home() {
             <button className="black" onClick={() => add(current.products, true)}>Add full look to bag ⟶</button></div>
         </aside>
       </section>
+      {pathname==="/"&&<><HomeRail straight onAdd={(id,size)=>add([id],false,{[id]:size})}/><BagsRail onProduct={setQuickProduct}/></>}
+      {pathname==="/"&&<ShoeOrbit onDetails={(id,size)=>{setSizes(v=>({...v,[id]:size}));setQuickProduct(id)}}/>}
       <section className="shoes" id="shoes"><h2>Shoes</h2><div>{(["luka", "jordan", "orbit"] as ProductId[]).map(id => <button key={id}
         onClick={() => { const index = id === "luka" ? 5 : id === "jordan" ? 0 : 1; selectLook(index, true); showProduct(looks[index].products[2]); rail.current?.scrollIntoView({ behavior: "smooth" }); }}>
         <img src={cdn + catalog[id].image + "&width=640"} alt={catalog[id].name} /><h3>{catalog[id].name}</h3><p>{money(catalog[id].price)}</p>
