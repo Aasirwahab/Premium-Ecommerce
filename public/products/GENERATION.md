@@ -1,0 +1,5 @@
+# Standalone garment imagery
+
+Generated with the built-in image generation tool as one 3-column, 6-row product atlas. These are illustrative product photographs, not verified supplier photography.
+
+Prompt: Create a portrait 1024x1536 product-photo sprite atlas, exactly 3 equal columns and 6 equal rows. White background, no grid lines, text or labels. Each cell contains one complete standalone garment or pair of shoes, centered with whitespace. No people, skin, hands, arms, feet, mannequins or hangers. Photorealistic flat-lay studio product photography. Rows: charcoal knit sweater / indigo relaxed jeans / grey sneakers; white oversized tee / washed green-grey wide denim / black and cream sneakers; olive ribbed sweater / brown trousers / brown leather shoes; black oversized tee / light-blue wide jeans / white sneakers; rust-brown sweater / charcoal jeans / black leather shoes; light-grey sweatshirt / pale-blue relaxed jeans / white sneakers. Empty collars and cuffs; complete waistbands, trouser legs and shoes. Uniform lighting and exact regular cell alignment.

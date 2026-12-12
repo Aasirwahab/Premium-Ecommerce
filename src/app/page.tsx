@@ -1,0 +1,256 @@
+"use client";
+/* eslint-disable @next/next/no-img-element */
+import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import StoreHeader from "./store-header";
+import HomeRail from "./home-rail";
+import { catalog, cdn, looks, money, type ProductId } from "./runway-data";
+
+type Line = { id: ProductId; size: string; quantity: number; discount: boolean };
+function ProductImage({id}: {id: ProductId}) {
+  const product = catalog[id];
+  return product.sprite
+    ? <div className="product-photo-frame"><div role="img" aria-label={product.name} className="product-photo" style={{backgroundImage: 'url("' + product.image + '")',backgroundPosition: (product.sprite.column*50)+"% "+(product.sprite.row*20)+"%"}} /></div>
+    : <img src={cdn + product.image + "&width=200"} alt={product.name} />;
+}
+export default function Home() {
+  const pathname = usePathname();
+  const [look, setLook] = useState(0);
+  const [detail, setDetail] = useState(false);
+  const [expanded, setExpanded] = useState<ProductId | null>(null);
+  const [sizes, setSizes] = useState<Partial<Record<ProductId, string>>>({});
+  const [playing, setPlaying] = useState(false);
+  const [bag, setBag] = useState<Line[]>([]);
+  const [open, setOpen] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [quickProduct, setQuickProduct] = useState<ProductId|null>(null);
+  const touch = useRef<number | null>(null);
+  const dragStart = useRef<number | null>(null);
+  const dragged = useRef(false);
+  const [drag, setDrag] = useState(0);
+  const cursor = useRef<HTMLDivElement>(null);
+  const [cursorMode, setCursorMode] = useState<"Drag" | "View" | null>(null);
+  const silhouettes = useRef(new Map<string, ImageData>());
+  useEffect(() => {
+    let active = true;
+    looks.forEach(item => {
+      const image = new Image();
+      image.crossOrigin = "anonymous";
+      image.onload = () => {
+        if (!active) return;
+        try {
+          const canvas = document.createElement("canvas");
+          canvas.width = 180; canvas.height = 320;
+          const context = canvas.getContext("2d", { willReadFrequently: true });
+          if (!context) return;
+          context.drawImage(image, 0, 0, 180, 320);
+          silhouettes.current.set(String(item.image), context.getImageData(0, 0, 180, 320));
+        } catch { /* Use fitted body bounds when the CDN disallows canvas access. */ }
+      };
+      image.src = cdn + item.image + ".webp?v=1792848434&width=900";
+    });
+    return () => { active = false; };
+  }, []);
+  function bodyAt(model: HTMLElement, x: number, y: number) {
+    const image = model.querySelector("img");
+    if (!image?.naturalWidth) return false;
+    const rect = image.getBoundingClientRect();
+    const scale = Math.min(rect.width / image.naturalWidth, rect.height / image.naturalHeight);
+    const width = image.naturalWidth * scale, height = image.naturalHeight * scale;
+    const nx = (x - rect.left - (rect.width - width) / 2) / width;
+    const ny = (y - rect.top - (rect.height - height) / 2) / height;
+    if (nx < 0 || nx >= 1 || ny < 0 || ny >= 1) return false;
+    const mask = silhouettes.current.get(model.dataset.image || "");
+    if (mask) return mask.data[(Math.floor(ny * 320) * 180 + Math.floor(nx * 180)) * 4 + 3] > 35;
+    const halfWidth = ny < .15 ? .16 : ny < .52 ? .29 : .24;
+    return Math.abs(nx - .5) < halfWidth && ny > .015 && ny < .99;
+  }
+  const rail = useRef<HTMLElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const current = looks[look];
+  const total = current.products.reduce((sum, id) => sum + catalog[id].price, 0);
+  const selection = (id: ProductId) => sizes[id] || catalog[id].sizes[0];
+
+  function selectLook(index: number, inspect = false) {
+    setLook((index + looks.length) % looks.length);
+    setExpanded(null);
+    setDetail(inspect);
+    setNotice("");
+  }
+  function showProduct(id: ProductId) {
+    setExpanded(id);
+    if (window.matchMedia("(max-width: 700px)").matches) {
+      rail.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+  useEffect(() => {
+    if (!playing || detail || open || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setInterval(() => { setLook(v => (v + 1) % looks.length); setExpanded(null); }, 5000);
+    return () => clearInterval(timer);
+  }, [playing, detail, open, look]);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).matches("input,select,textarea") || open) return;
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        setLook(v => (v + (e.key === "ArrowRight" ? 1 : 5)) % looks.length);
+        setExpanded(null);
+      }
+      if (e.key === "Escape") { setDetail(false); setExpanded(null); }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.activeElement as HTMLElement;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeButton.current?.focus();
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Tab") {
+        const items = Array.from(document.querySelectorAll<HTMLButtonElement>(".drawer button"));
+        const first = items[0], last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => { document.body.style.overflow = overflow; previous?.focus(); window.removeEventListener("keydown", key); };
+  }, [open]);
+  function add(ids: ProductId[], discount = false, overrides: Partial<Record<ProductId,string>> = {}) {
+    setBag(previous => {
+      const next = previous.map(line => ({ ...line }));
+      ids.forEach(id => {
+        const size = overrides[id] || selection(id);
+        const existing = next.find(line => line.id === id && line.size === size && line.discount === discount);
+        if (existing) existing.quantity++;
+        else next.push({ id, size, quantity: 1, discount });
+      });
+      return next;
+    });
+    setExpanded(null);
+    setNotice(discount ? "Full look added to bag" : catalog[ids[0]].name + " added to bag");
+  }
+  function quantity(index: number, delta: number) {
+    setBag(previous => previous.map((line, i) => i === index ? { ...line, quantity: line.quantity + delta } : line).filter(line => line.quantity > 0));
+  }
+  const count = bag.reduce((sum, line) => sum + line.quantity, 0);
+  const linePrice = (line: Line) => catalog[line.id].price * line.quantity * (line.discount ? 0.9 : 1);
+
+  return <>
+    <StoreHeader count={count} onBag={()=>setOpen(true)} onProduct={id=>{const index=looks.findIndex(item=>item.products.includes(id));if(index>=0){selectLook(index,true);showProduct(id);document.querySelector("#runway")?.scrollIntoView({behavior:"smooth"})}else setQuickProduct(id)}}/>
+    <main>
+      {pathname==="/"&&<HomeRail onAdd={(id,size)=>add([id],false,{[id]:size})}/>}
+      <section id="runway" className={"runway " + (detail ? "detail" : "")} aria-label="Shop the look">
+        <div className={"stage " + (drag ? "dragging" : "")} style={{"--drag": drag + "px"} as React.CSSProperties}
+          onPointerDown={e => {
+            if(e.pointerType !== "mouse" || e.button !== 0 || detail || (e.target as HTMLElement).closest(".controls,.close")) return;
+            dragStart.current=e.clientX; dragged.current=false;
+          }}
+          onPointerMove={e => {
+            if(e.pointerType==="mouse" && !detail) {
+              const bounds=e.currentTarget.getBoundingClientRect();
+              if(cursor.current)cursor.current.style.transform="translate3d("+(e.clientX-bounds.left)+"px,"+(e.clientY-bounds.top)+"px,0) translate(-50%,-50%)";
+              const target=e.target as HTMLElement;
+              const model=target.closest<HTMLElement>(".model.current");
+              setCursorMode(target.closest(".controls,.heading,.close") ? null : dragStart.current!==null ? "Drag" : model && bodyAt(model,e.clientX,e.clientY) ? "View" : "Drag");
+            }
+            if(dragStart.current!==null) {
+              const dx=e.clientX-dragStart.current;
+              if(Math.abs(dx)>6) {
+                dragged.current=true;
+                // Keep receiving movement/release on either side, outside the stage too.
+                if(!e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.setPointerCapture(e.pointerId);
+              }
+              setDrag(dx*.65);
+            }
+          }}
+          onPointerUp={e => {
+            if(dragStart.current===null)return;
+            const dx=e.clientX-dragStart.current;
+            dragStart.current=null;setDrag(0);
+            if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);
+            if(Math.abs(dx)>45)selectLook(look+(dx<0?1:-1));
+          }}
+          onPointerCancel={() => {dragStart.current=null;setDrag(0);dragged.current=false;setCursorMode(null);}}
+          onLostPointerCapture={() => {dragStart.current=null;setDrag(0);}}
+          onPointerLeave={() => {if(dragStart.current===null)setCursorMode(null);}}
+          onDragStart={e=>e.preventDefault()}
+          onClickCapture={e=>{if(dragged.current){e.preventDefault();e.stopPropagation();dragged.current=false;}}}
+          onTouchStart={e => { touch.current = e.touches[0].clientX; }} onTouchEnd={e => {
+          if (touch.current === null) return;
+          const delta = e.changedTouches[0].clientX - touch.current;
+          if (Math.abs(delta) > 45) selectLook(look + (delta < 0 ? 1 : -1), detail);
+          touch.current = null;
+        }}>
+          <div className="heading">{detail ? <><small>LOOK {String(look + 1).padStart(2, "0")}</small><h1>{current.title}</h1></> : <><h1>Try the Look.</h1><p>Six looks, styled head to toe. Tap a pin to see the piece.</p></>}</div>
+          {detail && <button className="close" aria-label="Close look" onClick={() => { setDetail(false); setExpanded(null); }}>×</button>}
+          <div className="models">{looks.map((item, i) => {
+            let offset = (i - look + 6) % 6; if (offset > 3) offset -= 6;
+            return <button className={"model " + (i === look ? "current" : "")} key={i} data-image={item.image}
+              style={{ "--offset": offset, zIndex: i === look ? 4 : 3 - Math.abs(offset) } as React.CSSProperties}
+              onClick={e => {if(e.detail === 0 || bodyAt(e.currentTarget,e.clientX,e.clientY))selectLook(i, true);}} aria-label={"View look " + (i + 1) + ": " + item.title}
+              tabIndex={detail && i !== look ? -1 : 0}>
+              <img src={cdn + item.image + ".webp?v=1792848434&width=900"} alt={item.title} draggable={false} />
+              {!detail && <span className="view-cue">{i===look?"View":"Explore"}</span>}
+            </button>;
+          })}</div>
+          {detail ? <><div className="pins" key={look}>{current.products.map((id, i) => <button key={id}
+            style={{ top: ["33%", "60%", "87%"][i] }} aria-label={"Shop " + catalog[id].name}
+            className={expanded === id ? "selected" : ""} onClick={() => showProduct(id)}>
+            {i + 1}<span>{catalog[id].name}</span>
+          </button>)}</div><p className="hint">Tap a dot to shop the piece</p></> :
+            <div className="controls"><button aria-label="Previous look" onClick={() => selectLook(look - 1)}>←</button>
+              <div className={"segments " + (playing && !open ? "is-playing" : "")} role="group" aria-label="Choose a look">{looks.map((item, i) => <button key={i} className={look === i ? "selected" : i < look ? "is-past" : ""}
+                aria-current={look === i ? "true" : undefined} onClick={() => selectLook(i)}
+                aria-label={"Look " + (i + 1) + ": " + item.title}><i key={look + "-" + playing + "-" + open} aria-hidden="true"/><small>{String(i + 1).padStart(2, "0")}<span className="look-caption" aria-hidden={look!==i}>{item.title}</span></small></button>)}</div>
+              <button aria-label={playing ? "Pause autoplay" : "Start autoplay"} aria-pressed={playing} onClick={() => setPlaying(!playing)}>{playing ? "Ⅱ" : "▷"}</button>
+              <button aria-label="Next look" onClick={() => selectLook(look + 1)}>→</button></div>}
+          {!detail && <><div ref={cursor} className={"runway-cursor " + (cursorMode ? "is-visible" : "")} aria-hidden="true">{cursorMode || "Drag"}</div><p className="drag-instruction">Drag to explore · Click a look to view</p></>}
+        </div>
+        <aside className="rail" ref={rail} aria-label="In this look">
+          <div className="rail-title"><h2>In this look</h2><small>{current.products.length} PIECES</small></div>
+          <div className="products" key={look}>{current.products.map((id, i) => {
+            const product = catalog[id];
+            const added = bag.some(line => line.id === id && line.size === selection(id));
+            return <article key={id} className={expanded === id ? "expanded" : ""}>
+              <div className="product"><div className="product-image"><ProductImage id={id}/><span>{i + 1}</span></div>
+                <div><small>NIKE</small><h3>{product.name}</h3><p>{money(product.price)}</p></div>
+                <button aria-label={"Choose size for " + product.name} aria-expanded={expanded === id}
+                  onClick={() => setExpanded(expanded === id ? null : id)}>{expanded === id ? "×" : added ? "✓" : "+"}</button>
+              </div>
+              {expanded === id && <div className="picker">
+                <p>{product.kind}</p><div className="sizes" role="group" aria-label={product.kind + " for " + product.name}>
+                  {product.sizes.map(size => <button key={size} aria-pressed={selection(id) === size}
+                    className={selection(id) === size ? "selected" : ""} onClick={() => setSizes(v => ({ ...v, [id]: size }))}>{size}</button>)}
+                </div><button className="black" onClick={() => add([id])}>Add to bag</button>
+              </div>}
+            </article>;
+          })}</div>
+          <div className="bundle"><div><p>Complete the look</p><small>Bundle all {current.products.length} and save 10%</small></div>
+            <div><s>{money(total)}</s> {money(total * .9)}</div>
+            <button className="black" onClick={() => add(current.products, true)}>Add full look to bag ⟶</button></div>
+        </aside>
+      </section>
+      <section className="shoes" id="shoes"><h2>Shoes</h2><div>{(["luka", "jordan", "orbit"] as ProductId[]).map(id => <button key={id}
+        onClick={() => { const index = id === "luka" ? 5 : id === "jordan" ? 0 : 1; selectLook(index, true); showProduct(looks[index].products[2]); rail.current?.scrollIntoView({ behavior: "smooth" }); }}>
+        <img src={cdn + catalog[id].image + "&width=640"} alt={catalog[id].name} /><h3>{catalog[id].name}</h3><p>{money(catalog[id].price)}</p>
+      </button>)}</div></section>
+    </main>
+    {quickProduct&&<div className="overlay" onClick={()=>setQuickProduct(null)}><section className="drawer" role="dialog" aria-modal="true" aria-label={catalog[quickProduct].name} onClick={e=>e.stopPropagation()}><div className="drawer-head"><h2>{catalog[quickProduct].name}</h2><button autoFocus aria-label="Close product" onClick={()=>setQuickProduct(null)}>×</button></div><div className="quick-product-photo"><ProductImage id={quickProduct}/></div><p>{money(catalog[quickProduct].price)}</p><div className="sizes">{catalog[quickProduct].sizes.map(size=><button key={size} className={selection(quickProduct)===size?"selected":""} onClick={()=>setSizes(v=>({...v,[quickProduct]:size}))}>{size}</button>)}</div><button className="black" onClick={()=>{add([quickProduct]);setQuickProduct(null)}}>Add to bag</button></section></div>}
+    <div className={"notice " + (notice ? "visible" : "")} role="status">{notice}{notice && <button onClick={() => setOpen(true)}>View bag ({count})</button>}</div>
+    {open && <div className="overlay" onClick={() => setOpen(false)}><section className="drawer" role="dialog" aria-modal="true" aria-label="Shopping bag" onClick={e => e.stopPropagation()}>
+      <div className="drawer-head"><h2>Your bag</h2><button ref={closeButton} aria-label="Close bag" onClick={() => setOpen(false)}>×</button></div>
+      {!bag.length && <p>Your bag is empty. Explore a look to get started.</p>}
+      {bag.map((line, i) => <article className="bag-line" key={line.id + line.size + line.discount}>
+        <div className="bag-product-image"><ProductImage id={line.id}/></div><div><h3>{catalog[line.id].name}</h3><p>Size {line.size}</p>
+          {line.discount && <small>Bundle discount 10%</small>}
+          <div className="quantity"><button aria-label={"Decrease " + catalog[line.id].name} onClick={() => quantity(i, -1)}>−</button><span>{line.quantity}</span><button aria-label={"Increase " + catalog[line.id].name} onClick={() => quantity(i, 1)}>+</button></div>
+          <button onClick={() => setBag(v => v.filter((_, j) => i !== j))}>Remove</button></div><span>{money(linePrice(line))}</span>
+      </article>)}
+      <div className="subtotal">Subtotal <b>{money(bag.reduce((sum, line) => sum + linePrice(line), 0))}</b></div>
+      <button className="black" onClick={() => setOpen(false)}>Continue exploring</button>
+    </section></div>}
+  </>;
+}
