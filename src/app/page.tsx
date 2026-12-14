@@ -58,7 +58,7 @@ export default function Home() {
   const [detail, setDetail] = useState(false);
   const [expanded, setExpanded] = useState<ProductId | null>(null);
   const [sizes, setSizes] = useState<Partial<Record<ProductId, string>>>({});
-  const [playing, setPlaying] = useState(false);
+  const [playing, setPlaying] = useState(true);
   const [quickProduct, setQuickProduct] = useState<ProductId|null>(null);
   const dragged = useRef(false);
   const modelsBox = useRef<HTMLDivElement>(null);
@@ -190,7 +190,10 @@ export default function Home() {
     }
   }
   useEffect(() => {
-    // Autoplay only starts when the shopper presses Play, so it runs even with "reduce motion" on.
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setPlaying(false);
+  }, []);
+  useEffect(() => {
+    // Autoplay is on by default (off for "reduce motion"); the shopper can pause or start it.
     if (!playing || detail || open) return;
     const timer = setInterval(() => { setLook(v => (v + 1) % looks.length); setExpanded(null); }, 5000);
     return () => clearInterval(timer);
