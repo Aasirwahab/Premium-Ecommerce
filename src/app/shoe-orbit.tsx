@@ -3,8 +3,8 @@
 import Link from "next/link";
 import {useRef,useState} from "react";
 import {bag} from "./bag-store";
-import {productByTitle} from "./store-data";
-import {catalog,money,type ProductId} from "./runway-data";
+import {money,type ProductId} from "./runway-data";
+import {useCatalog,useStoreProducts} from "./catalog-context";
 const shoes:ProductId[]=Array.from({length:7},(_,index)=>"orbit-shoe-"+index);
 const wrap=(value:number)=>(value%shoes.length+shoes.length)%shoes.length;
 // Positions measured from the reference: a shallow upper arc with two shoes descending left.
@@ -37,6 +37,7 @@ function orbitPoint(delta:number,stops=orbitStops){
  return {x:lower.x+(upper.x-lower.x)*t,y:lower.y+(upper.y-lower.y)*t,s:lower.s+(upper.s-lower.s)*t,r:lower.r+(upper.r-lower.r)*t};
 }
 export default function ShoeOrbit({onDetails}:{onDetails:(id:ProductId,size:string)=>void}){
+ const catalog=useCatalog(),{byTitle:productByTitle}=useStoreProducts();
  const [position,P]=useState(1),[dragging,D]=useState(false),[sizes,S]=useState<Record<string,string>>({}),[added,setAdded]=useState<{id:ProductId;size:string}|null>(null);
  // As on the reference: tapping a size adds that pair straight to the bag and confirms it under the sizes.
  function addSize(shoe:ProductId,size:string){S(v=>({...v,[shoe]:size}));bag.add([{id:productByTitle(catalog[shoe].name)?.catalogId??shoe,size}],{quiet:true});setAdded({id:shoe,size});}

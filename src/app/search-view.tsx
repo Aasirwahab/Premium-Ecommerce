@@ -2,10 +2,10 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import CollectionView from "./collection-view";
-import { products } from "./store-data";
+import type { StoreProduct } from "./store-data";
 
 // Matches titles, product type and descriptions, like the reference's search.
-export default function SearchView() {
+export default function SearchView({ products }: { products: StoreProduct[] }) {
   const router = useRouter(), params = useSearchParams();
   const query = params.get("q") ?? "";
   const [draft, setDraft] = useState(query);

@@ -53,8 +53,7 @@
   .scroll-line{display:block;position:relative;width:115px;height:2px;margin-top:14px;background:#ccc}
   .scroll-line i{position:absolute;top:0;left:0;width:22%;height:100%;background:#111;transform:translateX(calc(var(--progress) * 354%))}
 
-  /* Lumina: near full-screen on phones */
-  .lumina{height:86svh}
+  /* Lumina on phones: photo on top, words below (see home-sections.css) */
 }
 @keyframes menu-in{from{opacity:0}to{opacity:1}}
 @keyframes sheet-up{from{transform:translateY(100%)}to{transform:none}}

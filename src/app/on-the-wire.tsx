@@ -5,16 +5,17 @@ import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { bag } from "./bag-store";
 import { money } from "./runway-data";
-import { imageUrl, productByHandle } from "./store-data";
+import { imageUrl } from "./store-data";
+import { useStoreProducts } from "./catalog-context";
 import { useSwing } from "./use-swing";
 
 // "New in · On the wire": garments hang from long wires at staggered heights.
-const hung = [
+const wires = [
   { handle: "sweatshirt-plus", drop: 10 },
   { handle: "blazzer", drop: 170 },
   { handle: "sweatshirt", drop: 210 },
   { handle: "hoodie", drop: 20 },
-].map(item => ({ ...item, product: productByHandle(item.handle)! }));
+];
 
 function morph(update: () => void) {
   const doc = document as Document & { startViewTransition?: (callback: () => void) => unknown };
@@ -23,6 +24,8 @@ function morph(update: () => void) {
 }
 
 export default function OnTheWire() {
+  const { byHandle } = useStoreProducts();
+  const hung = wires.flatMap(item => { const product = byHandle(item.handle); return product?.views ? [{ ...item, product }] : []; });
   const [selected, setSelected] = useState<number | null>(null);
   const [face, setFace] = useState<"front" | "back">("front");
   const [size, setSize] = useState("S");

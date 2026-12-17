@@ -149,7 +149,6 @@ a.black,.black{display:inline-flex;align-items:center;justify-content:center;tex
 .checkout-page{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,420px);max-width:1180px;margin:0 auto;min-height:calc(100svh - 88px)}
 .checkout-form{padding:44px 48px 60px 40px;display:grid;gap:22px;align-content:start}
 .checkout-form h1{font-size:30px;font-weight:400;margin:0}
-.checkout-demo{margin:0;padding:12px 14px;background:#f4f2ed;font-size:13px}
 .checkout-form fieldset{border:0;padding:0;margin:0;display:grid;gap:10px}
 .checkout-form legend{font-size:17px;margin-bottom:10px}
 .checkout-form input,.checkout-form select{width:100%;height:48px;padding:0 14px;border:1px solid #d9d9d9;font:inherit;background:#fff}
@@ -348,3 +347,84 @@ a.black,.black{display:inline-flex;align-items:center;justify-content:center;tex
 /* Swing pivots: pieces rotate from their hook, tags from their string (see use-swing.ts). */
 .hanging-piece,.bag-hanger,.wire-row li>button{transform-origin:50% 0}
 .hanging-piece .price-tag,.bag-hanger .price-tag{transform-origin:50% 3px}
+
+/* Account pages: sign-in, sign-up, password reset and the account overview */
+.account-page h1{margin-bottom:12px}
+.account-form{display:grid;gap:12px;max-width:420px;margin:24px auto 0}
+.account-form p{margin:0;color:#444;line-height:1.6}
+.account-form input,.account-form select{width:100%;height:48px;padding:0 14px;border:1px solid #d9d9d9;font:inherit;background:#fff}
+.account-form .black{min-height:50px}
+.account-form .black:disabled{opacity:.6}
+.account-error{color:#b42318!important;font-size:14px}
+.account-links{display:flex;justify-content:space-between;gap:12px;font-size:13px}
+.account-links a{text-decoration:underline}
+.account-email{text-align:center;color:#666;margin:0 0 36px}
+.account-section{border-top:1px solid #e5e5e5;padding:24px 0}
+.account-section h2{font-size:17px;font-weight:400;margin:0 0 12px}
+.account-section p{color:#444}
+.account-section p a{text-decoration:underline}
+.account-addresses{list-style:none;padding:0;margin:0 0 8px;display:grid;gap:12px}
+.account-addresses li{display:flex;justify-content:space-between;align-items:start;gap:16px;padding:14px;background:#f7f7f7}
+.account-addresses address{font-style:normal;line-height:1.5}
+.account-remove{font-size:13px;text-decoration:underline}
+.checkout-bank{text-align:left;margin:20px 0}
+.checkout-bank pre{white-space:pre-wrap;font:inherit;background:#f4f2ed;padding:16px 18px;margin:12px 0 0;line-height:1.6}
+.checkout-done a:not(.black){text-decoration:underline}
+.account-orders{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.account-orders li{padding:14px;background:#f7f7f7}
+.account-orders p{margin:8px 0 4px;font-size:14px}
+.account-orders small{color:#666}
+.account-order-head{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.account-order-head>b:last-child{margin-left:auto}
+.account-status{font-size:12px;padding:2px 8px;border-radius:10px;background:#e8e8e8}
+.account-status.is-awaiting_payment{background:#fdf0d5}
+.account-status.is-paid,.account-status.is-shipped{background:#dff3e4}
+.account-status.is-cancelled{background:#f6dcdc}
+/* Hidden field that only bots fill in (contact and newsletter forms) */
+.form-trap{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;opacity:0}
+.footer-error{flex-basis:100%;margin:8px 0 0;font-size:13px;color:#ff8a7a}
+
+/* Admin area (/admin) */
+.admin-page{max-width:1100px;margin:0 auto;padding:32px 24px 90px}
+.admin-page h1{font-size:30px;font-weight:400;margin:18px 0 16px}
+.admin-nav{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;padding-bottom:14px;border-bottom:1px solid #e5e5e5;font-size:14px}
+.admin-nav b{letter-spacing:.14em;text-transform:uppercase;font-size:12px;margin-right:8px}
+.admin-nav a{text-decoration:underline}
+.admin-filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.admin-filters a{padding:6px 12px;border:1px solid #ddd;font-size:13px}
+.admin-filters a[aria-current]{background:#111;color:#fff;border-color:#111}
+.admin-filters small{opacity:.6;margin-left:4px}
+.admin-empty,.admin-note{color:#666;font-size:14px}
+.admin-orders{list-style:none;padding:0;margin:0;display:grid;gap:14px}
+.admin-orders>li{border:1px solid #e5e5e5;padding:16px}
+.admin-order-head{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.admin-total{margin-left:auto}
+.admin-order-body{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:12px 0;font-size:14px}
+.admin-order-body p{margin:0 0 4px}
+.admin-order-body a{text-decoration:underline}
+.admin-order-body ul{list-style:none;padding:0;margin:0}
+.admin-order-body ul li{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
+.admin-warn{color:#b54708}
+.admin-actions{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center}
+.admin-actions button,.admin-stock button{padding:7px 14px;border:1px solid #111;font-size:13px;background:#fff}
+.admin-actions button:hover{background:#111;color:#fff}
+.admin-actions button:disabled,.admin-stock button:disabled{opacity:.5}
+.admin-actions .admin-danger{border-color:#b42318;color:#b42318}
+.admin-actions .admin-danger:hover{background:#b42318;color:#fff}
+.admin-msg{font-size:13px;color:#067647}
+.admin-msg.is-error{color:#b42318}
+.admin-stock-list{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.admin-stock-list>li{display:grid;grid-template-columns:260px 1fr;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #eee}
+.admin-stock-list small{color:#777}
+.admin-sizes{display:flex;flex-wrap:wrap;gap:10px}
+.admin-stock{display:flex;gap:4px;align-items:center}
+.admin-stock label{display:flex;flex-direction:column;font-size:11px;color:#666}
+.admin-stock input{width:64px;height:34px;padding:0 6px;border:1px solid #d9d9d9;font:inherit}
+.admin-stock input.is-out{border-color:#b42318;background:#fef3f2}
+.admin-code-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 24px}
+.admin-code-form input{height:42px;padding:0 10px;border:1px solid #d9d9d9;font:inherit}
+.admin-code-form .black{width:auto;padding:0 22px;min-height:42px}
+.admin-table{width:100%;border-collapse:collapse;font-size:14px}
+.admin-table th,.admin-table td{text-align:left;padding:10px 8px;border-bottom:1px solid #eee}
+.admin-table th{font-weight:400;color:#777;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+@media(max-width:700px){.admin-order-body,.admin-stock-list>li{grid-template-columns:1fr}.admin-table{display:block;overflow-x:auto}}

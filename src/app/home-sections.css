@@ -1,28 +1,29 @@
 /* Lumina hero slider */
-.lumina{position:relative;height:calc(100svh - 72px);min-height:520px;max-height:980px;overflow:hidden;background:#d9d9d9;color:#fff;touch-action:pan-y;user-select:none}
+.lumina{position:relative;height:clamp(480px,44.6vw,calc(100svh - 72px));overflow:hidden;background:#0b0b0b;color:#fff;touch-action:pan-y;user-select:none}
 .lumina-slide{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity 1.2s ease,visibility 0s linear 1.2s}
 .lumina-slide.is-active{opacity:1;visibility:visible;z-index:1;transition:opacity 1.2s ease}
+.lumina-media{position:absolute;inset:0;overflow:hidden}
 .lumina-slide img{object-fit:cover;transform:scale(1.08);transition:transform 7s cubic-bezier(.2,.6,.2,1);will-change:transform}
 .lumina-slide.is-active img{transform:scale(1)}
-.lumina-slide:after{content:"";position:absolute;inset:0;background:linear-gradient(15deg,#0008 0%,#0003 32%,#0000 55%)}
-.lumina-copy{position:absolute;left:40px;bottom:120px;z-index:2;max-width:560px}
+.lumina-media:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#0009 0%,#0000 34%),linear-gradient(15deg,#000a 0%,#0004 36%,#0000 60%)}
+.lumina-copy{position:absolute;left:clamp(20px,4vw,64px);bottom:clamp(96px,9vw,130px);z-index:2;max-width:560px;text-shadow:0 1px 18px #0006}
 .lumina-copy h2{font:400 clamp(52px,5.6vw,84px)/.95 var(--font-serif),Georgia,serif;letter-spacing:-.01em;margin:0 0 26px}
-.lumina-copy p{font-size:16px;margin:0 0 42px}
+.lumina-copy p{font-size:17px;line-height:1.5;margin:0 0 36px;max-width:420px;color:#fffe}
 .lumina-copy a{display:inline-block;font-size:14px;letter-spacing:.16em;text-transform:uppercase;padding-bottom:7px;background:linear-gradient(#fff,#fff) 0 100%/100% 1px no-repeat;transition:background-size .45s cubic-bezier(.2,.7,.2,1)}
 .lumina-copy a:hover{background-size:0 1px;background-position:100% 100%}
 .lumina-copy>*{opacity:0;transform:translateY(26px);transition:opacity .4s,transform .4s}
 .is-active .lumina-copy>*{opacity:1;transform:none;transition:opacity .9s ease,transform .9s cubic-bezier(.2,.7,.2,1)}
 .is-active .lumina-copy>:nth-child(1){transition-delay:.35s}.is-active .lumina-copy>:nth-child(2){transition-delay:.5s}.is-active .lumina-copy>:nth-child(3){transition-delay:.65s}
-.lumina-dots{position:absolute;left:40px;bottom:38px;z-index:3;display:flex;gap:12px;align-items:center}
-.lumina-dots button{position:relative;width:4px;height:18px;padding:0;transition:width .6s cubic-bezier(.2,.7,.2,1)}
+.lumina-dots{position:absolute;left:clamp(20px,4vw,64px);bottom:34px;z-index:3;display:flex;gap:12px;align-items:center}
+.lumina-dots button{position:relative;width:24px;height:24px;padding:0;transition:width .6s cubic-bezier(.2,.7,.2,1)}
 .lumina-dots button:before,.lumina-dots i{content:"";position:absolute;left:0;right:0;top:50%;height:3px;margin-top:-1.5px;border-radius:2px}
 .lumina-dots button:before{background:#fff8}
 .lumina-dots button[aria-current]{width:68px}
 .lumina-dots i{background:#fff;transform-origin:left;animation:lumina-progress 6s linear both}
 @keyframes lumina-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-.lumina-count{position:absolute;right:40px;bottom:30px;z-index:3;margin:0;font-size:13px;letter-spacing:.14em;color:#fffb;text-shadow:0 1px 8px #0005}
+.lumina-count{position:absolute;right:clamp(20px,4vw,64px);bottom:30px;z-index:3;margin:0;font-size:13px;letter-spacing:.14em;color:#fffb;text-shadow:0 1px 8px #0005}
 .lumina-count b{color:#fff;font-weight:600}
-@media(max-width:700px){.lumina{height:78svh;min-height:480px}.lumina-copy{left:20px;right:20px;bottom:96px}.lumina-copy p{margin-bottom:30px}.lumina-dots{left:20px;bottom:30px}.lumina-count{right:20px;bottom:22px}}
+@media(max-width:700px){.lumina{height:auto;display:grid;padding-bottom:64px}.lumina-slide{position:relative;inset:auto;grid-area:1/1}.lumina-media{position:relative;aspect-ratio:4/3}.lumina-media:after{background:linear-gradient(0deg,#0b0b0b 0%,#0b0b0b00 30%)}.lumina-copy{position:static;padding:4px 20px 0;max-width:none;text-shadow:none}.lumina-copy h2{font-size:48px;margin-bottom:14px}.lumina-copy p{font-size:16px;margin-bottom:24px}.lumina-dots{left:20px;bottom:24px}.lumina-count{right:20px;bottom:24px}}
 
 /* OBSESSED brand story */
 .brand-story{padding:104px 0 96px;text-align:center;background:#fff;overflow:hidden}
@@ -36,7 +37,7 @@
 .footer-top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr);gap:64px}
 .footer-news h2{font:900 clamp(32px,3.2vw,48px)/1 var(--font-display),Arial,sans-serif;letter-spacing:-.04em;margin:0 0 14px}
 .footer-news p{color:#9a9a9a;margin:0 0 28px;font-size:15px}
-.footer-news form{display:flex;max-width:440px;border-bottom:1px solid #555;transition:border-color .3s}
+.footer-news form{display:flex;flex-wrap:wrap;max-width:440px;border-bottom:1px solid #555;transition:border-color .3s}
 .footer-news form:focus-within{border-color:#fff}
 .footer-news input{flex:1;min-width:0;background:none;border:0;color:#fff;font:inherit;font-size:16px;padding:14px 0;outline:none}
 .footer-news input::placeholder{color:#777}

@@ -5,12 +5,13 @@ import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { bag } from "./bag-store";
 import { money } from "./runway-data";
-import { imageUrl, productByTitle } from "./store-data";
+import { imageUrl } from "./store-data";
+import { useStoreProducts } from "./catalog-context";
 
 // Seventeen pairs on individual shelves, as on the reference "A place for every pair." wall.
 const pictures = ["/products/orbit-reference-1.png", "/products/orbit-reference-2.png", "/products/orbit-reference-3.png", "/products/orbit-reference-4.png", "/products/orbit-reference-5.png", "/products/orbit-reference-6.png", "/products/orbit-reference-7.png", "1.png", "2.png", "4.png", "7.png", "8.png", "9.png"];
 const names = ["Air Jordan 12 Retro", "Tatum 5 Orbit", "Luka 5"];
-const pairs = Array.from({ length: 17 }, (_, i) => ({ key: i, image: pictures[(i * 5) % pictures.length], product: productByTitle(names[i % names.length])! }));
+const shelves = Array.from({ length: 17 }, (_, i) => ({ key: i, image: pictures[(i * 5) % pictures.length], title: names[i % names.length] }));
 const grids = [4, 6, 8] as const;
 
 function morph(update: () => void) {
@@ -20,13 +21,15 @@ function morph(update: () => void) {
 }
 
 export default function ShoeAtelier() {
+  const { byTitle } = useStoreProducts();
+  const pairs = shelves.flatMap(({ title, ...pair }) => { const product = byTitle(title); return product ? [{ ...pair, product }] : []; });
   const [columns, setColumns] = useState<(typeof grids)[number]>(6);
   const [order, setOrder] = useState(() => pairs.map(p => p.key));
   const [selected, setSelected] = useState<number | null>(null);
   const [size, setSize] = useState<string | null>(null);
   const [sound, setSound] = useState(false);
   const audio = useRef<AudioContext | null>(null);
-  const pick = selected === null ? null : pairs[selected];
+  const pick = selected === null ? null : pairs.find(p => p.key === selected) ?? null;
 
   // A soft wooden "tick" when sound is on.
   function tick() {
@@ -78,7 +81,7 @@ export default function ShoeAtelier() {
       </div>
     </div>
     <ul className="atelier-wall" style={{ "--cols": columns, "--cols-phone": columns / 2 } as React.CSSProperties}>
-      {order.map(key => { const pair = pairs[key]; return <li key={key}>
+      {order.map(key => { const pair = pairs.find(p => p.key === key); if (!pair) return null; return <li key={key}>
         <button type="button" aria-label={pair.product.title + ", " + money(pair.product.price)} onPointerEnter={tick} onClick={() => { setSize(null); morph(() => setSelected(key)); window.scrollTo({ top: 0 }); }}>
           <img src={imageUrl(pair.image, 500)} alt="" loading="lazy" style={{ viewTransitionName: "pair-" + key }} />
           <span className="atelier-shelf" aria-hidden="true" />

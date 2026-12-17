@@ -4,13 +4,12 @@ import { useEffect, useRef } from "react";
 import StoreHeader from "./store-header";
 import SiteFooter from "./site-footer";
 import ProductImage from "./product-image";
-import { bag, bagCount, bagSubtotal, lineTotal, useBag, useBagUi } from "./bag-store";
-import { productByCatalogId } from "./store-data";
-import { catalog, money } from "./runway-data";
+import { bag, bagCount, useBag, useBagUi } from "./bag-store";
+import { money } from "./runway-data";
 
 // Header, bag drawer, "added" notice and footer, shared by every page.
 export default function SiteShell({ children }: { children: React.ReactNode }) {
-  const lines = useBag(), ui = useBagUi(), count = bagCount(lines);
+  const { lines, subtotal } = useBag(), ui = useBagUi(), count = bagCount(lines);
   const closeButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!ui.open) return;
@@ -40,16 +39,15 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
       <div className="drawer-head"><h2>Your bag</h2><button ref={closeButton} aria-label="Close bag" onClick={bag.close}>×</button></div>
       {!lines.length && <p>Your bag is empty. Explore a look to get started.</p>}
       {lines.map((line, i) => {
-        const page = productByCatalogId(line.id);
-        return <article className="bag-line" key={line.id + line.size + line.discount}>
+        return <article className="bag-line" key={line.key}>
           <div className="bag-product-image"><ProductImage id={line.id} /></div><div>
-            <h3>{page ? <Link href={"/products/" + page.handle} onClick={bag.close}>{catalog[line.id].name}</Link> : catalog[line.id].name}</h3><p>Size {line.size}</p>
+            <h3>{line.handle ? <Link href={"/products/" + line.handle} onClick={bag.close}>{line.name}</Link> : line.name}</h3><p>Size {line.size}</p>
             {line.discount && <small>Bundle discount 10%</small>}
-            <div className="quantity"><button aria-label={"Decrease " + catalog[line.id].name} onClick={() => bag.setQuantity(i, line.quantity - 1)}>−</button><span>{line.quantity}</span><button aria-label={"Increase " + catalog[line.id].name} onClick={() => bag.setQuantity(i, line.quantity + 1)}>+</button></div>
-            <button onClick={() => bag.remove(i)}>Remove</button></div><span>{money(lineTotal(line))}</span>
+            <div className="quantity"><button aria-label={"Decrease " + line.name} onClick={() => bag.setQuantity(i, line.quantity - 1)}>−</button><span>{line.quantity}</span><button aria-label={"Increase " + line.name} onClick={() => bag.setQuantity(i, line.quantity + 1)}>+</button></div>
+            <button onClick={() => bag.remove(i)}>Remove</button></div><span>{money(line.total)}</span>
         </article>;
       })}
-      <div className="subtotal">Subtotal <b>{money(bagSubtotal(lines))}</b></div>
+      <div className="subtotal">Subtotal <b>{money(subtotal)}</b></div>
       {lines.length > 0 && <div className="bag-drawer-actions"><Link className="black" href="/checkout" onClick={bag.close}>Check out</Link><Link className="bag-view-cart" href="/cart" onClick={bag.close}>View cart</Link></div>}
       <button className={lines.length ? "continue-collection" : "black"} onClick={bag.close}>Continue exploring</button>
     </section></div>}

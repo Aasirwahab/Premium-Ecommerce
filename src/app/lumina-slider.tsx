@@ -2,11 +2,17 @@
 import Image from "next/image";
 import { useRef, useState } from "react";
 
-// Images are stand-ins cropped from reference screenshots; swap the files in /public/brand for originals.
+// Photos from Unsplash (free for commercial use under the Unsplash License), cropped to 2400×1500 WebP:
+// https://unsplash.com/photos/man-wearing-sunglasses-with-orange-lenses-EkZiJ9oiaj4
+// https://unsplash.com/photos/person-wearing-blue-coat-and-blue-snow-goggles-G7HmT-my2OM
+// `ratio` is the file's width / height; `position` keeps the glasses in view when the photo is cropped.
 const slides = [
-  { image: "/brand/lumina-visor.webp", title: "Lumina Slider", text: "A soft, radiant light that illuminates the soul.", position: "62% 30%", href: "#runway" },
-  { image: "/brand/obsessed-goggles.webp", title: "After Dark", text: "Cold light, warm lenses. Built for the long night.", position: "50% 20%", href: "#shoe-orbit" },
+  { image: "/brand/lumina-orange-lenses.webp", ratio: 2400 / 1500, title: "Lumina", text: "A soft, radiant light that illuminates the soul.", position: "50% 50%", href: "#runway" },
+  { image: "/brand/after-dark-goggles.webp", ratio: 2400 / 1500, title: "After Dark", text: "Cold light, warm lenses. Built for the long night.", position: "50% 42%", href: "#shoe-orbit" },
 ];
+// The photo fills the slider's height: up to 44.6vw (min 480px) on wider screens, a 4:3 box on phones.
+// Tell the browser how wide that makes the image, so it downloads a sharp enough copy.
+const sizes = (ratio: number) => `(max-width: 700px) ${Math.ceil(75 * ratio)}vw, max(100vw, ${Math.ceil(480 * ratio)}px, ${Math.ceil(44.6 * ratio)}vw)`;
 
 export default function LuminaSlider() {
   const [active, setActive] = useState(0);
@@ -24,7 +30,7 @@ export default function LuminaSlider() {
     onPointerCancel={() => { swipeStart.current = null; }}>
     {slides.map((slide, i) => <div key={slide.image} className={"lumina-slide" + (i === active ? " is-active" : "")}
       role="group" aria-roledescription="slide" aria-label={(i + 1) + " of " + slides.length} aria-hidden={i !== active}>
-      <Image src={slide.image} alt="" fill sizes="100vw" priority={i === 0} draggable={false} style={{ objectPosition: slide.position }} />
+      <div className="lumina-media"><Image src={slide.image} alt="" fill sizes={sizes(slide.ratio)} quality={90} priority={i === 0} draggable={false} style={{ objectPosition: slide.position }} /></div>
       <div className="lumina-copy">
         <h2>{slide.title}</h2>
         <p>{slide.text}</p>

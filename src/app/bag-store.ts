@@ -1,84 +1,78 @@
 "use client";
 import { useSyncExternalStore } from "react";
-import { catalog, type ProductId } from "./runway-data";
+import { addToBag, applyCode, clearBag, getBag, removeCode, removeLine, setLineQuantity } from "./bag-actions";
+import { emptyBag, type Bag, type BagLine } from "@/lib/bag-types";
 
-// One bag for the whole site, kept in localStorage (front-end demo: there is no server cart).
-export type Line = { id: ProductId; size: string; quantity: number; discount: boolean };
+// One bag for the whole site. It lives in the database; this keeps the latest copy the server sent back.
+export type Line = BagLine;
 type Ui = { open: boolean; notice: string };
 
-const KEY = "runway-bag", CODE_KEY = "runway-discount";
-// Demo discount codes (no server): code -> share of the subtotal taken off.
-export const discountCodes: Record<string, number> = { RUNWAY10: .1 };
+const SYNC_KEY = "runway-bag-sync"; // tells other tabs to reload the bag
 const listeners = new Set<() => void>();
-const noLines: Line[] = [], closedUi: Ui = { open: false, notice: "" };
-let lines: Line[] | null = null;
+const closedUi: Ui = { open: false, notice: "" };
+let state: Bag = emptyBag, loaded = false, started = false;
 let ui: Ui = closedUi;
-let code: string | null | undefined;
 let noticeTimer = 0;
+let queue: Promise<unknown> = Promise.resolve(); // changes run one at a time, in order
 
 const emit = () => listeners.forEach(listener => listener());
-function readLines() {
-  if (lines === null) {
-    try {
-      const saved = JSON.parse(localStorage.getItem(KEY) || "[]");
-      lines = Array.isArray(saved) ? saved.filter((line: Line) => catalog[line.id] && line.quantity > 0) : [];
-    } catch { lines = []; }
-  }
-  return lines as Line[];
+function setUi(next: Partial<Ui>) { ui = { ...ui, ...next }; emit(); }
+function notify(message: string) {
+  clearTimeout(noticeTimer);
+  setUi({ notice: message });
+  noticeTimer = window.setTimeout(() => setUi({ notice: "" }), 4500);
 }
-function write(next: Line[]) {
-  lines = next;
-  try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* private mode: keep in memory */ }
+function store({ notice, ...next }: Bag, fromOtherTab = false) {
+  state = next; loaded = true;
+  if (!fromOtherTab) { try { localStorage.setItem(SYNC_KEY, String(Date.now())); } catch { /* private mode */ } }
   emit();
+  return notice;
 }
+function load(fromOtherTab = false) { return getBag().then(next => store(next, fromOtherTab)).catch(() => { loaded = true; emit(); }); }
+
+// Runs a server change after any earlier ones, then shows its notice (or `message` when all went well).
+function run(change: () => Promise<Bag>, message?: (next: Bag) => string) {
+  const task = queue.then(change).then(next => {
+    const notice = store(next);
+    if (notice) notify(notice); else if (message) notify(message(next));
+    return next;
+  }, () => { notify("We couldn't update your bag. Please try again."); return null; });
+  queue = task;
+  return task;
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
-  const storage = (e: StorageEvent) => { if (e.key === KEY) { lines = null; listener(); } if (e.key === CODE_KEY) { code = undefined; listener(); } };
+  if (!started) { started = true; load(true); }
+  const storage = (e: StorageEvent) => { if (e.key === SYNC_KEY) load(true); };
   window.addEventListener("storage", storage);
   return () => { listeners.delete(listener); window.removeEventListener("storage", storage); };
 }
-function readCode() {
-  if (code === undefined) { try { const saved = localStorage.getItem(CODE_KEY); code = saved && discountCodes[saved] ? saved : null; } catch { code = null; } }
-  return code;
-}
-function writeCode(next: string | null) {
-  code = next;
-  try { if (next) localStorage.setItem(CODE_KEY, next); else localStorage.removeItem(CODE_KEY); } catch { /* keep in memory */ }
-  emit();
-}
-function setUi(next: Partial<Ui>) { ui = { ...ui, ...next }; emit(); }
 
-export const useBag = () => useSyncExternalStore(subscribe, readLines, () => noLines);
-export const useDiscountCode = () => useSyncExternalStore(subscribe, readCode, () => null);
-export const discountFor = (all: Line[], applied: string | null) => applied ? Math.round(bagSubtotal(all) * (discountCodes[applied] ?? 0) * 100) / 100 : 0;
+export const useBag = () => useSyncExternalStore(subscribe, () => state, () => emptyBag);
+// False until the first copy of the bag has arrived, so pages don't flash "empty".
+export const useBagLoaded = () => useSyncExternalStore(subscribe, () => loaded, () => false);
 export const useBagUi = () => useSyncExternalStore(subscribe, () => ui, () => closedUi);
-export const lineTotal = (line: Line) => catalog[line.id].price * line.quantity * (line.discount ? .9 : 1);
-export const bagCount = (all: Line[]) => all.reduce((sum, line) => sum + line.quantity, 0);
-export const bagSubtotal = (all: Line[]) => all.reduce((sum, line) => sum + lineTotal(line), 0);
+export const bagCount = (lines: Line[]) => lines.reduce((sum, line) => sum + line.quantity, 0);
 
 export const bag = {
-  add(items: { id: ProductId; size: string }[], options: { discount?: boolean; quantity?: number; message?: string; quiet?: boolean } = {}) {
+  add(items: { id: string; size: string }[], options: { discount?: boolean; quantity?: number; message?: string; quiet?: boolean } = {}) {
     const { discount = false, quantity = 1 } = options;
-    const next = readLines().map(line => ({ ...line }));
-    items.forEach(({ id, size }) => {
-      const existing = next.find(line => line.id === id && line.size === size && line.discount === discount);
-      if (existing) existing.quantity += quantity;
-      else next.push({ id, size, quantity, discount });
-    });
-    write(next);
-    if (options.quiet) return; // the caller shows its own confirmation
-    clearTimeout(noticeTimer);
-    setUi({ notice: options.message || (discount ? "Full look added to bag" : catalog[items[0].id].name + " added to bag") });
-    noticeTimer = window.setTimeout(() => setUi({ notice: "" }), 4500);
+    const message = options.quiet ? undefined : (next: Bag) => options.message || (discount ? "Full look added to bag" : (next.lines.find(line => line.id === items[0].id)?.name ?? "Item") + " added to bag");
+    return run(() => addToBag(items, quantity, discount), message);
   },
-  setQuantity(index: number, quantity: number) {
-    write(readLines().map((line, i) => i === index ? { ...line, quantity } : line).filter(line => line.quantity > 0));
+  setQuantity(index: number, quantity: number) { const line = state.lines[index]; if (line) run(() => setLineQuantity(line.key, quantity)); },
+  remove(index: number) { const line = state.lines[index]; if (line) run(() => removeLine(line.key)); },
+  clear() { return run(clearBag); },
+  // Resolves to false for a code the server doesn't accept.
+  async applyCode(input: string) {
+    let applied = false;
+    await run(async () => { const result = await applyCode(input); applied = result.applied; return result; });
+    return applied;
   },
-  remove(index: number) { write(readLines().filter((_, i) => i !== index)); },
-  clear() { write([]); writeCode(null); },
-  // Returns false for an unknown code.
-  applyCode(input: string) { const value = input.trim().toUpperCase(); if (!discountCodes[value]) return false; writeCode(value); return true; },
-  removeCode() { writeCode(null); },
+  removeCode() { run(removeCode); },
+  // After sign-in or sign-out the server may hand back a different bag.
+  reload() { return load(); },
   open() { clearTimeout(noticeTimer); setUi({ open: true, notice: "" }); },
   close() { setUi({ open: false }); },
 };

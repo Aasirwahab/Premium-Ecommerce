@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # ---------- Stage 1: install dependencies ----------
 FROM node:22-alpine AS deps
 WORKDIR /app
@@ -13,7 +14,9 @@ RUN corepack enable
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV DOCKER_BUILD=1
-RUN pnpm build
+# Product pages are pre-built from the database, and Neon Auth checks its cookie secret at build time.
+# Both come in as build secrets, so they are not saved in the image.
+RUN --mount=type=secret,id=database_url,env=DATABASE_URL --mount=type=secret,id=neon_auth_cookie_secret,env=NEON_AUTH_COOKIE_SECRET pnpm build
 
 # ---------- Stage 3: final small image ----------
 FROM node:22-alpine AS runner

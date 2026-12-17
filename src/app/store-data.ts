@@ -1,6 +1,7 @@
 import { cdn, type ProductId } from "./runway-data";
 
-// The nine real products of the reference store (front-end demo data, no Shopify connection).
+// The nine products with pages. This file is now only the seed for the database (pnpm db:seed);
+// the site reads products from the database. Page copy (policies) and imageUrl still live here.
 export type StoreProduct = {
   handle: string;
   title: string;
@@ -57,10 +58,6 @@ export const collections: Record<string, { title: string; handles: string[] }> =
   shoes: { title: "Shoes", handles: products.filter(p => p.collections.includes("shoes")).map(p => p.handle) },
 };
 
-export const productByHandle = (handle: string) => products.find(p => p.handle === handle);
-export const productByCatalogId = (id: ProductId) => products.find(p => p.catalogId === id);
-// Shoe names elsewhere on the site (orbit, atelier) resolve to a product page by title.
-export const productByTitle = (title: string) => products.find(p => p.title.toLowerCase() === title.toLowerCase());
 export const imageUrl = (file: string, width = 900) => file.startsWith("/") ? file : cdn + file + "?width=" + width;
 
 export const policies = {

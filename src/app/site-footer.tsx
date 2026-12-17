@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useActionState } from "react";
+import { joinNewsletter, type FormState } from "./form-actions";
 
 const columns = [
   { title: "Shop", links: [["Try the Look", "/#runway"], ["Men", "/collections/men"], ["Shoes", "/collections/shoes"], ["Shoe Atelier", "/pages/shoe-atelier"], ["On the wire", "/pages/on-the-wire"], ["The Runway", "/pages/runway"]] },
@@ -9,19 +10,21 @@ const columns = [
 ];
 
 export default function SiteFooter() {
-  // Front-end only: nothing is sent anywhere until a newsletter service is connected.
-  const [joined, setJoined] = useState(false);
+  // Sign-ups are saved and added to the Brevo newsletter list (see form-actions.ts).
+  const [news, join, joining] = useActionState(joinNewsletter, {} as FormState);
   return <footer className="site-footer">
     <div className="footer-top">
       <div className="footer-news">
         <h2>Stay obsessed.</h2>
         <p>New drops, restocks and runway notes. No spam, ever.</p>
-        {joined
+        {news.done
           ? <p className="footer-thanks" role="status">You&rsquo;re on the list. Welcome in.</p>
-          : <form onSubmit={e => { e.preventDefault(); setJoined(true); }}>
+          : <form action={join}>
             <label htmlFor="footer-email" className="footer-sr">Email address</label>
-            <input id="footer-email" type="email" required placeholder="Email address" autoComplete="email" />
-            <button aria-label="Subscribe">&rarr;</button>
+            <input id="footer-email" name="email" type="email" required placeholder="Email address" autoComplete="email" aria-invalid={Boolean(news.error) || undefined} />
+            <input name="website" className="form-trap" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+            <button aria-label="Subscribe" disabled={joining}>&rarr;</button>
+            {news.error && <p className="footer-error" role="alert">{news.error}</p>}
           </form>}
       </div>
       <nav className="footer-links" aria-label="Footer">

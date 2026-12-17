@@ -6,17 +6,15 @@ import ProductCard from "./product-card";
 import { SizeTable } from "./size-guide";
 import { bag } from "./bag-store";
 import { money } from "./runway-data";
-import { imageUrl, policies, products, productByHandle } from "./store-data";
+import { imageUrl, policies, type StoreProduct } from "./store-data";
 
-export default function ProductView({ handle }: { handle: string }) {
-  const product = productByHandle(handle)!;
+export default function ProductView({ product, related }: { product: StoreProduct; related: StoreProduct[] }) {
   const router = useRouter();
   const [size, setSize] = useState(product.sizes[0]);
   const [quantity, setQuantity] = useState(1);
   const [slide, setSlide] = useState(0);
   const [stuck, setStuck] = useState(false);
   const guide = useRef<HTMLDialogElement>(null), buy = useRef<HTMLDivElement>(null), gallery = useRef<HTMLDivElement>(null);
-  const related = products.filter(p => p.handle !== handle).sort((a, b) => Number(b.type === product.type) - Number(a.type === product.type)).slice(0, 4);
 
   // Sticky add-to-cart bar once the main buy buttons scroll out of view.
   useEffect(() => {

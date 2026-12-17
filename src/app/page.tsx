@@ -9,9 +9,9 @@ import LuminaSlider from "./lumina-slider";
 import BrandStory from "./brand-story";
 import ProductImage from "./product-image";
 import { bag, useBag, useBagUi } from "./bag-store";
-import { productByTitle } from "./store-data";
 import StoryRow from "./story-row";
-import { catalog, cdn, looks, money, type ProductId } from "./runway-data";
+import { cdn, looks, money, type ProductId } from "./runway-data";
+import { useCatalog, useStoreProducts } from "./catalog-context";
 
 const lookCount = looks.length;
 const wrapLook = (value: number) => ((value % lookCount) + lookCount) % lookCount;
@@ -50,9 +50,10 @@ function placeModel(index: number, position: number, ghost: boolean, detail: num
   return { transform: "translate3d(" + x + "%," + -lift + "%,0) scale(" + scale + ")", opacity, zIndex: ghost ? 1 : 20 - Math.round(distance * 4), soft, sharp: 1 - soft * soft };
 }
 export default function Home() {
+  const catalog = useCatalog(), { byTitle: productByTitle } = useStoreProducts();
   const pathname = usePathname();
   const router = useRouter();
-  const lines = useBag();
+  const { lines } = useBag();
   const { open } = useBagUi();
   const [look, setLook] = useState(0);
   const [detail, setDetail] = useState(false);
