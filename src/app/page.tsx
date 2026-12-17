@@ -302,7 +302,7 @@ export default function Home() {
             const added = lines.some(line => line.id === id && line.size === selection(id));
             return <article key={id} className={expanded === id ? "expanded" : ""}>
               <div className="product"><div className="product-image"><ProductImage id={id}/><span>{i + 1}</span></div>
-                <div><small>NIKE</small><h3>{product.name}</h3><p>{money(product.price)}</p></div>
+                <div><small>THE RUNWAY</small><h3>{product.name}</h3><p>{money(product.price)}</p></div>
                 <button aria-label={"Choose size for " + product.name} aria-expanded={expanded === id}
                   onClick={() => setExpanded(expanded === id ? null : id)}>{expanded === id ? "×" : added ? "✓" : "+"}</button>
               </div>

@@ -18,14 +18,16 @@ const text = (data: FormData, key: string, max = 120) => String(data.get(key) ??
 
 // Places a real order from the shopper's own bag. Prices, stock and the code are all checked on the server.
 export async function submitOrder(_: CheckoutResult, data: FormData): Promise<CheckoutResult> {
+  // Orders need an account. Checked here too, because actions can be called without the page.
+  const user = await currentUser();
+  if (!user) return { error: "Please sign in to place your order." };
   const customer = {
-    email: text(data, "email").toLowerCase(),
+    email: user.email.toLowerCase(), // always the account's email, so the order shows in that account
     name: [text(data, "first", 60), text(data, "last", 60)].filter(Boolean).join(" "),
     line1: text(data, "address"), city: text(data, "city", 80), postcode: text(data, "postcode", 20), country: text(data, "country", 60),
   };
   const shipping = String(data.get("shipping")) as ShippingMethod, payment = String(data.get("payment")) as PaymentMethod;
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email)) return { error: "Enter a valid email address." };
   if (!text(data, "first") || !text(data, "last") || !customer.line1 || !customer.city || !customer.postcode) return { error: "Fill in your name and delivery address." };
   if (!countries.includes(customer.country)) return { error: "Choose a delivery country." };
   if (!(shipping in shippingOptions)) return { error: "Choose a shipping method." };
@@ -37,8 +39,7 @@ export async function submitOrder(_: CheckoutResult, data: FormData): Promise<Ch
   if (!(await allowed(["order:ip:" + await clientIp(), limits.orderPerIp]))) return { error: tooMany };
 
   try {
-    const user = await currentUser();
-    const { number, totalCents } = await placeOrder({ cartId, bag, userId: user?.id ?? null, customer, shipping, payment });
+    const { number, totalCents } = await placeOrder({ cartId, bag, userId: user.id, customer, shipping, payment });
     // The order is saved; the emails can't undo it. A failed confirmation leaves orders.confirmation_sent_at empty.
     const emailed = await sendOrderEmails({
       number, customer, shipping, payment, total: totalCents / 100, subtotal: bag.subtotal, discount: bag.discount, code: bag.code,

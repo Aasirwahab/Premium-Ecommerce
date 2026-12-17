@@ -10,6 +10,10 @@ const nextConfig: NextConfig = {
   images: { qualities: [75, 90] },
   partialPrefetching: true,
   poweredByHeader: false,
+  // The Orbit page used to live at /pages/nike-orbit; keep old links working.
+  async redirects() {
+    return [{ source: "/pages/nike-orbit", destination: "/pages/orbit", permanent: true }];
+  },
   // Basic security headers on every page.
   async headers() {
     return [{

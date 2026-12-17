@@ -428,3 +428,4 @@ a.black,.black{display:inline-flex;align-items:center;justify-content:center;tex
 .admin-table th,.admin-table td{text-align:left;padding:10px 8px;border-bottom:1px solid #eee}
 .admin-table th{font-weight:400;color:#777;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
 @media(max-width:700px){.admin-order-body,.admin-stock-list>li{grid-template-columns:1fr}.admin-table{display:block;overflow-x:auto}}
+.checkout-form input[readonly]{background:#f4f4f4;color:#555}

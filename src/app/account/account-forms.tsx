@@ -24,6 +24,7 @@ export function SignInForm() {
   const redirectTo = useSearchParams().get("redirectTo") ?? "/account";
   useFinish(result);
   return <form className="account-form" action={action}>
+    {redirectTo === "/checkout" && <p>Sign in or create an account to check out. Your bag is saved.</p>}
     <input type="hidden" name="redirectTo" value={redirectTo} />
     <input name="email" type="email" required placeholder="Email" autoComplete="email" aria-label="Email" />
     <input name="password" type="password" required placeholder="Password" autoComplete="current-password" aria-label="Password" />

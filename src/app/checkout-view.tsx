@@ -7,8 +7,9 @@ import { money } from "./runway-data";
 import { submitOrder, type CheckoutResult } from "./checkout/actions";
 import { countries, paymentLabels, shippingOptions, type PaymentMethod, type ShippingMethod } from "@/lib/store-settings";
 
-// Checkout: places a real order (cash on delivery, or bank transfer when the store has set its bank details).
-export default function CheckoutView({ bankTransfer }: { bankTransfer: boolean }) {
+// Checkout for a signed-in customer: places a real order (cash on delivery, or bank transfer when the store has set its bank details).
+export default function CheckoutView({ bankTransfer, customer }: { bankTransfer: boolean; customer: { name: string; email: string } }) {
+  const [firstName, ...rest] = customer.name.trim().split(/\s+/), lastName = rest.join(" ");
   const { lines, subtotal, discount, code: applied } = useBag(), loaded = useBagLoaded();
   const [shipping, setShipping] = useState<ShippingMethod>("standard");
   const [payment, setPayment] = useState<PaymentMethod>("cod");
@@ -31,7 +32,7 @@ export default function CheckoutView({ bankTransfer }: { bankTransfer: boolean }
       </div>}
     <ul className="checkout-lines">{placed.lines.map(line => <li key={line.key}><span>{line.name} · {line.size} × {line.quantity}</span></li>)}</ul>
     <p className="checkout-total">Total <b>{money(placed.total)}</b> <small>({paymentLabels[placed.payment].toLowerCase()})</small></p>
-    <p>{placed.emailed ? <>We&rsquo;ve emailed a confirmation to <b>{placed.email}</b>. </> : null}Keep your order number <b>{placed.number}</b> for any questions. If you&rsquo;re signed in, you&rsquo;ll also find it in <Link href="/account">your account</Link>.</p>
+    <p>{placed.emailed ? <>We&rsquo;ve emailed a confirmation to <b>{placed.email}</b>. </> : null}Keep your order number <b>{placed.number}</b> for any questions. You&rsquo;ll also find it in <Link href="/account">your account</Link>.</p>
     <Link className="black" href="/collections/all">Continue shopping</Link>
   </main>;
 
@@ -47,11 +48,11 @@ export default function CheckoutView({ bankTransfer }: { bankTransfer: boolean }
     <form className="checkout-form" action={action}>
       <h1>Checkout</h1>
       <fieldset><legend>Contact</legend>
-        <input name="email" type="email" required placeholder="Email" autoComplete="email" aria-label="Email" />
+        <input type="email" value={customer.email} readOnly aria-label="Email" title="Your account email. Order emails go here." />
       </fieldset>
       <fieldset><legend>Delivery</legend>
         <select name="country" aria-label="Country" defaultValue="United Kingdom">{countries.map(c => <option key={c}>{c}</option>)}</select>
-        <div className="checkout-pair"><input name="first" required placeholder="First name" autoComplete="given-name" aria-label="First name" /><input name="last" required placeholder="Last name" autoComplete="family-name" aria-label="Last name" /></div>
+        <div className="checkout-pair"><input name="first" required defaultValue={firstName} placeholder="First name" autoComplete="given-name" aria-label="First name" /><input name="last" required defaultValue={lastName} placeholder="Last name" autoComplete="family-name" aria-label="Last name" /></div>
         <input name="address" required placeholder="Address" autoComplete="address-line1" aria-label="Address" />
         <div className="checkout-pair"><input name="city" required placeholder="City" autoComplete="address-level2" aria-label="City" /><input name="postcode" required placeholder="Postal code" autoComplete="postal-code" aria-label="Postal code" /></div>
       </fieldset>

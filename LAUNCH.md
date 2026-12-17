@@ -12,11 +12,8 @@ What is done, and what is left to put the store online. No secret values are wri
 
 ## 1. Replace the borrowed branding (before any public URL)
 
-The site still shows the Nike name and logo, and many product photos load from the reference store's Shopify CDN (`nike-makknzjs.myshopify.com`). You can't sell under another company's brand or use its photos, so this comes first:
-
-- [ ] Choose your store's name and get a logo (SVG or PNG).
-- [ ] Get your own product photos, then replace the images and update the products in the database.
-- [ ] Then the code changes (logo, "NIKE" labels, "Nike Orbit" page name, image links) can be made.
+- [x] Name and logo: the site is now "The Runway" with a text logo; the Nike logo, "NIKE" labels and "Nike Orbit" page name are gone (the old `/pages/nike-orbit` address redirects to `/pages/orbit`). A logo image can replace the text logo later.
+- [ ] Product photos: many still load from the reference store's Shopify CDN (`nike-makknzjs.myshopify.com`). You can't use another store's photos, so replace them with your own, then update the images in the database.
 
 ## 2. Put the code on GitHub
 
